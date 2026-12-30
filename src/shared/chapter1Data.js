@@ -34,7 +34,7 @@ const ROOMS = {
     doors: {
       east: [[318, 346]]
     },
-    ambientNote: 'Không bảng tên ngoài cửa. Thế nhưng chăn đệm trên giường vẫn còn ấm.'
+    ambientNote: 'Cửa phòng không có bảng tên. Trong không khí còn phảng phất mùi tuyết tùng.'
   },
   WEST_HALL: {
     id: 'WEST_HALL',
@@ -185,6 +185,22 @@ const NPCS = [
   }
 ];
 
+// Footprints in logical floor coordinates [left, top, right, bottom].
+ROOMS.CELL.solids = [[38,226,72,247], [40,213,48,220], [116,184,132,191]];
+ROOMS.ROOM_IV.solids = [[42,320,78,342], [43,307,52,314], [44,364,64,376]];
+ROOMS.WEST_HALL.solids = [[155,265,167,278]];
+ROOMS.INFIRMARY.solids = [[42,56,70,69], [132,52,196,67], [40,116,70,130], [148,124,194,144]];
+ROOMS.NAVE.pillars = [[256,114], [256,206], [256,296], [384,114], [384,206], [384,296]];
+ROOMS.NAVE.stands = [[276,92], [364,92], [276,340], [364,340]];
+ROOMS.NAVE.solids = [
+  [221,138,242,176], [288,358,352,374],
+  ...ROOMS.NAVE.pillars.map(([x,y]) => [x-5,y-4,x+5,y+4]),
+  ...ROOMS.NAVE.stands.map(([x,y]) => [x-3,y-2,x+3,y+2])
+];
+ROOMS.LIBRARY.solids = [[428,36,548,55], [478,68,532,82], [443,124,465,139], [557,58,591,76], [582,134,604,156]];
+ROOMS.CHAPEL.solids = [[539,229,575,248], [598,312,612,352], ...[282,304,326].map(y => [452,y,512,y+9])];
+for (const {roomId, x, y} of NPCS) ROOMS[roomId].solids.push([x-5,y-4,x+5,y+3]);
+
 const INTERACTABLES = [
   {
     id: 'cell_mirror',
@@ -204,7 +220,7 @@ const INTERACTABLES = [
   },
   {
     id: 'warm_bed',
-    name: 'Chiếc Giường Còn Ấm',
+    name: 'Giường phủ chăn đỏ',
     roomId: 'ROOM_IV',
     x: 70, y: 332,
     kind: 'bed',
@@ -318,10 +334,30 @@ const INTERACTABLES = [
 ];
 
 const CLUES = {
+  orin_thread: {
+    id: 'orin_thread', title: 'Sáp đọng trên len',
+    text: 'Orin thấy người khoác áo đỏ lấy nhẫn khỏi tay rồi mới thổi tắt nến. Trên sợi len vẫn còn một giọt sáp trắng.'
+  },
+  vesper_rite: {
+    id: 'vesper_rite', title: 'Câu hát bỏ dở',
+    text: 'Bài cầu hồn của Vesper kết thúc bằng tiếng chuông. Nghi lễ gọi người chết trở về đi ngược đường đưa tang.'
+  },
+  altar_seal: {
+    id: 'altar_seal', title: 'Ấn hồi hồn',
+    text: 'Dưới tro có một con dấu vừa khít mặt nhẫn. Ba nét khắc trên vành nhắc đến mùa đông, những người còn thức có tên trong sổ và những liều thuốc thừa.'
+  },
+  stone_dust: {
+    id: 'stone_dust', title: 'Bụi đá trong vết đục',
+    text: 'Dưới dòng bị xóa, Aldric nhận ra dấu đục của chính mình. Ông khắc tên người còn sống trước lễ tang.'
+  },
+  extra_passenger: {
+    id: 'extra_passenger', title: 'Dấu giày trên tuyết',
+    text: 'Caelan đếm đủ mười hai người qua cổng. Một đôi giày nhỏ in dấu từ trong tu viện đi ra, dừng ngay trước cổng sắt.'
+  },
   winter_seven_years: {
     id: 'winter_seven_years',
-    title: 'Mùa Đông Bảy Năm (VII)',
-    text: 'Bia khắc trên Cổng Chính ghi: “Vareth từng chịu bảy năm băng giá (VII). Hoàng thất ký giao ước dưới lòng đất: mỗi năm một cái tên đổi lấy mùa xuân.”'
+    title: 'Giao ước mùa đông',
+    text: 'Bia khắc trên Cổng Chính ghi: “Vareth từng chịu bảy năm băng giá. Hoàng thất ký giao ước dưới lòng đất: mỗi năm một cái tên đổi lấy mùa xuân.”'
   },
   warm_bed: {
     id: 'warm_bed',
@@ -335,13 +371,13 @@ const CLUES = {
   },
   twelve_names_ledger: {
     id: 'twelve_names_ledger',
-    title: 'Sổ đăng ký chỉ ghi 12 cái tên (XII)',
-    text: 'Sổ đăng ký tu viện liệt kê chính xác XII (12) cư dân. Tên của Eiren hoàn toàn vắng mặt — nhưng thực tế có 13 người đang ở bên trong.'
+    title: 'Dòng còn thiếu trong sổ',
+    text: 'Sổ đăng ký tu viện liệt kê chính xác mười hai cư dân. Tên của Eiren hoàn toàn vắng mặt — nhưng thực tế có 13 người đang ở bên trong.'
   },
   wrist_thirteen: {
     id: 'wrist_thirteen',
-    title: 'Lời cảnh báo Tiếng Chuông Thứ XIII',
-    text: 'Dòng chữ khắc tro trên cổ tay nhắc đến lần ngân thứ XIII (13). Ai đó đã viết nó trước khi ký ức của Eiren bị xóa.'
+    title: 'Lời cảnh báo trên cổ tay',
+    text: '“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.” Mực tro bám sâu vào da, không thể rửa trôi.'
   },
   torn_page_handwriting: {
     id: 'torn_page_handwriting',
@@ -389,19 +425,30 @@ const ITEMS = {
 };
 
 const PUZZLES = {
+  ash_rite: {
+    id: 'ash_rite',
+    title: 'Nghi lễ hồi hồn',
+    prompt: '“Gọi kẻ đã khuất về.” Ba đĩa đá mang cùng ba dấu. Mỗi dấu chỉ hiện một lần. Trên mép đĩa còn dính sáp và len đỏ.',
+    wheels: ['I', 'II', 'III'].map(label => ({ label, options: ['Nhẫn', 'Nến', 'Chuông'] })),
+    solution: ['Chuông', 'Nến', 'Nhẫn'],
+    requires: { allClues: ['orin_thread', 'vesper_rite'], item: 'silver_ring' },
+    lockedText: 'Có kẻ đã làm lễ ở đây. Ai đã nhìn thấy? Ai còn nhớ lời cầu hồn?',
+    alreadySolvedText: 'Tro đã lắng xuống.',
+    failText: 'Tro bay ngược lên. Không có tiếng đáp.',
+    onSolve: { addClues: ['altar_seal'] }
+  },
   ritual_chest: {
     id: 'ritual_chest',
-    title: 'Khóa Ba Vòng Đồng — Rương Hồ Sơ Giao Ước',
-    prompt: 'Ba vòng xoay La Mã giữ chặt nắp rương. Mặt đồng khắc ba câu ngắn:\n• Vòng I: “Số năm mùa đông khóa chặt Vareth.”\n• Vòng II: “Số cái tên được phép tồn tại trong sổ.”\n• Vòng III: “Tiếng chuông mà kẻ không tên không được để ai gọi mình.”',
-    wheels: [
-      { label: 'Vòng I (Mùa Đông)', options: ['V', 'VII', 'IX', 'XII'] },
-      { label: 'Vòng II (Sổ Đăng Ký)', options: ['X', 'XI', 'XII', 'XIII'] },
-      { label: 'Vòng III (Tiếng Chuông)', options: ['XI', 'XII', 'XIII', 'XIV'] }
-    ],
-    solution: ['VII', 'XII', 'XIII'],
+    title: 'Rương Giao Ước',
+    prompt: '“Một nấc cho mỗi năm băng phủ. Một nấc cho mỗi tên còn thức. Một nấc cho mỗi liều dư ngoài sổ.”',
+    wheels: ['I', 'II', 'III'].map(label => ({
+      label, options: ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII']
+    })),
+    solution: ['VII', 'VII', 'I'],
+    requires: { allClues: ['altar_seal', 'winter_seven_years', 'twelve_names_ledger', 'thirteen_doses'], item: 'torn_ledger' },
+    lockedText: 'Vết lõm trên nắp giống hệt dấu nhẫn giữa tro. Bên dưới là hình bông tuyết, cuốn sổ và một lọ thủy tinh.',
     alreadySolvedText: 'Chiếc rương đã mở. Bên trong chỉ còn mùi giấy cũ và tro mịn.',
-    failText: 'Ba vòng đồng khựng lại với tiếng lạch cạch khô khốc. Có lẽ các con số thật đang nằm rải rác trên Cổng Chính, Sổ Đăng Ký và chính cổ tay bạn.',
-    successText: 'Ba vòng đồng khớp vào nhau. Một tiếng “tách” lạnh lẽo vang lên — nắp rương bật mở, để lộ một mảnh trang sổ bị xé góc có nét chữ quen thuộc đến rợn người.',
+    failText: 'Các vòng đồng khựng lại. Trong rương có tiếng móng tay cào lên gỗ.',
     onSolve: {
       addClues: ['torn_page_handwriting'],
       addItems: ['torn_sacrifice_page'],
@@ -464,6 +511,10 @@ const DIALOGUES = {
   obj_warm_bed: {
     variants: [
       {
+        when: { flag: 'bell1_tolled', clue: 'warm_bed' }, speakerId: 'eiren', mood: 'haunted',
+        lines: ['Chỗ lõm trên gối đã phẳng. Tôi áp tay xuống chăn. Lạnh như mặt đá ngoài hành lang.']
+      },
+      {
         when: { notClue: 'warm_bed' },
         speakerId: 'eiren',
         mood: 'shaken',
@@ -496,6 +547,7 @@ const DIALOGUES = {
   },
 
   obj_hall_memorial: {
+    effects: { setFlags: { saw_memorial: true } },
     speakerId: 'eiren',
     mood: 'calm',
     lines: [
@@ -580,12 +632,12 @@ const DIALOGUES = {
         ],
         choices: [
           {
-            label: 'Khép lại Chương I — Ghi nhận sự kiện Tiếng Chuông Thứ Nhất',
+            label: 'Khép sổ tang · Kết thúc Chương I',
             when: { notFlag: 'chapter1_finished_prompted' },
             next: 'chapter1_outro'
           },
           {
-            label: 'Lùi lại và tiếp tục quan sát Đại Sảnh',
+            label: 'Nán lại trong đại sảnh',
             next: null
           }
         ]
@@ -631,7 +683,7 @@ const DIALOGUES = {
         mood: 'calm',
         lines: [
           'Cánh cổng sắt của tu viện bị phủ kín bởi một lớp băng xám không tan. Không ổ khóa nào lay chuyển được.',
-          'Trên vòm đá phía trên khắc hàng chữ cổ của vương quốc Vareth: “Sau bảy năm mùa đông (VII), hoàng thất lập giao ước dưới lòng đất. Mỗi năm một cái tên tự nguyện tan vào tro, đổi lấy mùa xuân trở về.”'
+          'Trên vòm đá phía trên khắc hàng chữ cổ của vương quốc Vareth: “Sau bảy năm mùa đông, hoàng thất lập giao ước dưới lòng đất. Mỗi năm một cái tên tự nguyện tan vào tro, đổi lấy mùa xuân trở về.”'
         ],
         effects: { addClues: ['winter_seven_years'] }
       },
@@ -639,7 +691,7 @@ const DIALOGUES = {
         speakerId: 'eiren',
         mood: 'calm',
         lines: [
-          'Cổng chính vẫn đóng băng cứng. Dòng khắc về Mùa Đông Bảy Năm (VII) lạnh lẽo như một bản án không có ngày hết hạn.'
+          'Cổng chính vẫn đóng băng cứng. Dòng khắc về giao ước mùa đông lạnh lẽo như một bản án không có ngày hết hạn.'
         ]
       }
     ]
@@ -675,6 +727,7 @@ const DIALOGUES = {
         lines: [
           'Cuốn Sổ Đăng Ký Cư Dân của Tu Viện Avelorn nằm mở trên bục đọc.',
           'Từ số I đến số XII — chỉ có đúng mười hai cái tên. Tôi lật đi lật lại trang giấy dày: tên tôi hoàn toàn không tồn tại ở đây.',
+          'Năm dòng cuối được đánh dấu bằng hình mí mắt khép. Năm người bên cánh Đông vẫn ngủ.',
           'Nếu sổ chỉ ghi 12 người, vậy tôi là người thứ 13... hay một trong số họ không nên có mặt?'
         ],
         effects: { addClues: ['twelve_names_ledger'] }
@@ -684,7 +737,7 @@ const DIALOGUES = {
         mood: 'calm',
         openRegistryModal: true,
         lines: [
-          'Sổ Đăng Ký Tu Viện vẫn chỉ ghi đúng XII (12) cái tên. Bảy người đang ở quanh các sảnh chính, năm người còn lại thuộc Ký Túc Xá Đông đang bị niêm phong.'
+          'Sổ Đăng Ký Tu Viện vẫn chỉ ghi đúng mười hai cái tên. Bảy người đang ở quanh các sảnh chính, năm người còn lại thuộc Ký Túc Xá Đông đang bị niêm phong.'
         ]
       }
     ]
@@ -692,6 +745,14 @@ const DIALOGUES = {
 
   obj_ritual_chest: {
     variants: [
+      {
+        when: { flag: 'page_for_soren' }, speakerId: 'eiren', mood: 'tense',
+        lines: ['Soren vẫn đứng canh trên miệng hầm. Mảnh giấy trong tay tôi đã ướt đẫm mồ hôi.']
+      },
+      {
+        when: { flag: 'page_for_ilyas' }, speakerId: 'eiren', mood: 'tense',
+        lines: ['Ngòi bút của Ilyas vẫn sột soạt sau những kệ sách. Tôi nắm chặt mảnh giấy.']
+      },
       {
         when: { unlocked: 'ritual_chest', notFlag: 'page_choice_made' },
         speakerId: 'eiren',
@@ -716,31 +777,11 @@ const DIALOGUES = {
           },
           {
             label: 'Quyết định sẽ mang trang sổ đưa cho Ilyas tra cứu',
-            effects: {
-              setFlags: { page_choice_made: true, page_holder: 'ilyas' },
-              trust: { ilyas: 2 },
-              teachNpc: [['ilyas', 'torn_page']],
-              choice: {
-                id: 'choice_torn_page',
-                label: 'Trao trang sổ cho Ilyas',
-                summary: 'Bạn tin tưởng Ilyas và để ông giữ mảnh danh sách hiến tế có nét chữ của mình.'
-              }
-            },
-            next: 'choice_page_ilyas'
+            effects: { setFlags: { page_for_ilyas: true } }
           },
           {
             label: 'Quyết định mang trang sổ ra đối chất với Soren',
-            effects: {
-              setFlags: { page_choice_made: true, page_holder: 'soren' },
-              trust: { soren: 2, ilyas: -1 },
-              teachNpc: [['soren', 'torn_page']],
-              choice: {
-                id: 'choice_torn_page',
-                label: 'Đối chất với Soren bằng trang sổ',
-                summary: 'Bạn chọn thẳng thắn đối mặt với Tu sĩ Canh Chuông về danh sách hiến tế bị sửa.'
-              }
-            },
-            next: 'choice_page_soren'
+            effects: { setFlags: { page_for_soren: true } }
           }
         ]
       },
@@ -768,35 +809,65 @@ const DIALOGUES = {
     mood: 'haunted',
     lines: [
       'Tôi kẹp mảnh giấy vào sâu trong cuốn sổ tang của mình. Nếu nét chữ đó thực sự là của tôi... thì trước khi hiểu rõ bản thân đã làm gì, tôi không thể trao lưỡi dao này cho bất kỳ ai.',
-      'Từ hướng Đại Sảnh Nến, mặt sàn bỗng rung nhẹ một hồi trầm đục.'
+      'Tôi buộc lại dây da quanh bìa sổ. Ngón tay vẫn còn run.'
     ]
   },
 
   choice_page_ilyas: {
     speakerId: 'ilyas',
     mood: 'shaken',
+    effects: {
+      removeItems: ['torn_sacrifice_page'],
+      setFlags: { page_for_ilyas: false, page_choice_made: true, page_holder: 'ilyas' },
+      trust: { ilyas: 2 },
+      teachNpc: [['ilyas', 'torn_page']],
+      choice: {
+        id: 'choice_torn_page',
+        label: 'Trao trang sổ cho Ilyas',
+        summary: 'Bạn tin tưởng Ilyas và để ông giữ mảnh danh sách hiến tế có nét chữ của mình.'
+      }
+    },
     lines: [
       'Ilyas run tay khi nhận lấy mảnh giấy. Đôi mắt sau cặp kính đồng mở lớn khi thấy dấu triện hoàng thất bị xé dở.',
       '“Nét mực này... sao nó lại nằm trong rương niêm phong? Eiren, nếu giao ước bị sửa đổi, cả vương quốc sẽ phải trả giá. Hãy để ta giữ nó an toàn trước khi Soren phát hiện.”',
-      'Vừa dứt lời, một hồi rung trầm đục dội lên từ hướng Đại Sảnh Nến.'
+      'Ông giấu mảnh giấy vào tay áo rồi nhìn ra cửa.'
     ]
   },
 
   choice_page_soren: {
     speakerId: 'soren',
     mood: 'tense',
+    effects: {
+      removeItems: ['torn_sacrifice_page'],
+      setFlags: { page_for_soren: false, page_choice_made: true, page_holder: 'soren' },
+      trust: { soren: 2, ilyas: -1 },
+      teachNpc: [['soren', 'torn_page']],
+      choice: {
+        id: 'choice_torn_page',
+        label: 'Đối chất với Soren bằng trang sổ',
+        summary: 'Bạn chọn thẳng thắn đối mặt với Tu sĩ Canh Chuông về danh sách hiến tế bị sửa.'
+      }
+    },
     lines: [
-      'Tôi bước nhanh tới đưa mảnh trang sổ cho Soren xem. Ông không hề tỏ ra ngạc nhiên — chỉ khẽ khép mắt như đã chờ ngày này từ lâu.',
+      'Tôi đặt trang sổ vào tay Soren. Ông không hề tỏ ra ngạc nhiên — chỉ khẽ khép mắt như đã chờ ngày này từ lâu.',
       '“Ngươi đã tìm thấy nó sớm hơn ta tưởng. Một sự hy sinh có thể là lòng nhân từ nếu nó cứu được hàng nghìn người, Eiren. Nhưng kẻ tự ý sửa tên trong sổ... chính là kẻ đánh thức chiếc chuông.”',
-      'Một hồi rung trầm đục bỗng dội lên ngay dưới sàn Đại Sảnh Nến.'
+      'Soren gấp tờ giấy làm tư, cất vào trong áo. Tiếng sột soạt nghe rõ đến lạ.'
     ]
   },
 
   obj_chapel_altar: {
-    speakerId: 'eiren',
-    mood: 'calm',
-    lines: [
-      'Trên bàn thờ không có tượng thần, chỉ có một chiếc bát đá đầy tro trắng và mười hai ngọn nến sắp tàn. Một ngọn nến thứ mười ba nằm gãy đôi dưới chân bệ.'
+    variants: [
+      {
+        when: { unlocked: 'ash_rite' }, speakerId: 'eiren', mood: 'haunted',
+        lines: ['Chiếc nhẫn chìm vào tro. Ba nét khắc in hằn trên ngón tay tôi. Ở phía thư viện có tiếng kim loại cựa mình.']
+      },
+      {
+        speakerId: 'eiren', mood: 'tense', openPuzzleId: 'ash_rite',
+        lines: [
+          'Mười hai ngọn nến vẫn cháy. Ngọn thứ mười ba gãy đôi. Dưới bát tro là ba đĩa đá và một vết lõm vừa khít chiếc nhẫn bạc.',
+          'Có một sợi len đỏ trong sáp. Từ cuối nhà nguyện vọng lại câu hát cầu hồn.'
+        ]
+      }
     ]
   },
 
@@ -805,13 +876,22 @@ const DIALOGUES = {
     mood: 'calm',
     lines: [
       'Cánh cửa sắt dẫn sang Ký Túc Xá Đông bị khóa bằng bùa sáp đỏ của tu viện. Năm tấm bảng đồng gắn bên khung cửa ghi tên những cư dân đang ngủ say phía sau: Bram, Isolde, Thane, Mireille, Rowan.',
-      'Cánh cửa này sẽ không mở cho đến khi nghi lễ bước sang đêm tiếp theo. (Khu vực mở khóa ở Chương II)'
+      'Cánh cửa này sẽ không mở cho đến khi nghi lễ bước sang đêm tiếp theo.'
     ]
   },
 
   // === NPC DIALOGUES (React only to facts they know & trust/choices) ===
   npc_soren: {
     variants: [
+      {
+        when: { flag: 'page_for_soren', item: 'torn_sacrifice_page' },
+        speakerId: 'eiren', mood: 'tense',
+        lines: ['Soren nhìn xuống mảnh giấy tôi đang giữ.'],
+        choices: [
+          { label: 'Đưa trang sổ cho Soren', next: 'choice_page_soren' },
+          { label: 'Chưa phải lúc.' }
+        ]
+      },
       {
         when: { flag: 'bell1_tolled', npcKnows: ['soren', 'torn_page'] },
         speakerId: 'soren',
@@ -877,7 +957,7 @@ const DIALOGUES = {
   npc_caelan: {
     variants: [
       {
-        when: { flag: 'bell1_tolled', flag2: null, npcKnows: ['caelan', 'wrist_mark'] },
+        when: { flag: 'bell1_tolled', npcKnows: ['caelan', 'wrist_mark'] },
         speakerId: 'caelan',
         mood: 'tense',
         lines: [
@@ -891,7 +971,7 @@ const DIALOGUES = {
         mood: 'stern',
         lines: [
           'Caelan khoanh tay, ánh nhìn lạnh như thép:',
-          '“Tiếng chuông đã vang, và bức chân dung mất mặt. Ngươi nói dối về thân phận của mình, rồi đúng lúc ngươi xuất hiện thì lời nguyền trở chứng. Từ giờ ta sẽ không rời mắt khỏi ngươi.”'
+          '“Chuông vừa vang, giám viện đã mất mặt. Từ giờ ta sẽ không rời mắt khỏi ngươi.”'
         ]
       },
       {
@@ -900,6 +980,10 @@ const DIALOGUES = {
         mood: 'calm',
         lines: [
           '“Ta từng là hiệp sĩ hộ tống những đoàn người hiến tế về Avelorn. Đến khi nhận ra họ không còn là người tự nguyện nữa... thì tay ta đã nhúng chàm quá sâu rồi.”'
+        ],
+        choices: [
+          { label: '“Chỉ có mười hai người đi qua cổng sao?”', when: { clue: 'twelve_names_ledger' }, next: 'caelan_count' },
+          { label: 'Để ông tiếp tục canh gác.' }
         ]
       },
       {
@@ -942,12 +1026,23 @@ const DIALOGUES = {
     ]
   },
 
+  caelan_count: {
+    variants: [
+      {
+        when: { minTrust: ['caelan', 2] }, speakerId: 'caelan', mood: 'tense',
+        lines: ['“Ta đếm đủ mười hai. Nhưng khi quay lại đóng cổng, ta thấy một hàng dấu giày trẻ con từ trong đi ra. Chúng dừng ngay dưới chân ta.”'],
+        effects: { addClues: ['extra_passenger'] }
+      },
+      { speakerId: 'caelan', mood: 'stern', lines: ['“Ngươi giấu ta chuyện cổ tay. Ta cũng có quyền giữ kín những gì ta thấy.”'] }
+    ]
+  },
+
   caelan_truth: {
     speakerId: 'caelan',
     mood: 'tense',
     lines: [
       'Caelan cúi nhìn dòng chữ tro khắc trên cổ tay bạn, sắc mặt ông tối sầm lại.',
-      '“‘Đừng để ai gọi tên mình’... Ta từng nghe một kẻ bị đưa xuống hầm thì thầm câu giống hệt thế ba năm trước. Cảm ơn vì đã không nói dối ta. Hãy kiểm tra Phòng Trống IV và Thư Viện — có gì đó rất sai ở đây.”'
+      '“‘Đừng để ai gọi tên mình’... Ta từng nghe một kẻ bị đưa xuống hầm thì thầm câu giống hệt thế ba năm trước. Cảm ơn vì đã không nói dối ta. Đêm nay ta sẽ canh lối xuống hầm.”'
     ]
   },
 
@@ -983,7 +1078,7 @@ const DIALOGUES = {
       {
         when: { clue: 'thirteen_doses', notFlag: 'mara_choice_done' },
         speakerId: 'mara',
-        mood: 'grief',
+        mood: 'calm',
         lines: [
           '“Tôi là Mara, phụ trách phòng y tế. Anh trông nhợt nhạt lắm... nhưng đừng lo, tôi đã pha sẵn đủ mười hai liều thuốc an thần cho đêm nay.”',
           'Cô khựng lại khi thấy ánh mắt tôi nhìn sang khay thuốc gỗ.'
@@ -1051,6 +1146,15 @@ const DIALOGUES = {
   npc_ilyas: {
     variants: [
       {
+        when: { flag: 'page_for_ilyas', item: 'torn_sacrifice_page' },
+        speakerId: 'eiren', mood: 'tense',
+        lines: ['Ilyas nhìn xuống mảnh giấy tôi đang giữ.'],
+        choices: [
+          { label: 'Đưa trang sổ cho Ilyas', next: 'choice_page_ilyas' },
+          { label: 'Chưa phải lúc.' }
+        ]
+      },
+      {
         when: { flag: 'bell1_tolled', npcKnows: ['ilyas', 'torn_page'] },
         speakerId: 'ilyas',
         mood: 'shaken',
@@ -1075,6 +1179,10 @@ const DIALOGUES = {
           '“Ta là Ilyas, người giữ thư viện Avelorn. Sổ đăng ký cư dân nằm ngay trên bục đọc nếu ngươi cần tra cứu — nhưng đừng động vào chiếc rương hồ sơ niêm phong ở góc phòng.”'
         ],
         choices: [
+          {
+            label: 'Đặt sổ tang bên sổ đăng ký. “Sao lại thiếu tên tôi?”',
+            when: { item: 'torn_ledger', clue: 'twelve_names_ledger' }, next: 'ilyas_count'
+          },
           {
             label: 'Hỏi về chiếc giường còn ấm ở Phòng IV',
             when: { clue: 'warm_bed' },
@@ -1102,6 +1210,13 @@ const DIALOGUES = {
     ]
   },
 
+  ilyas_count: {
+    speakerId: 'ilyas', mood: 'tense',
+    lines: ['“Ta chép tên người sống. Anh chép tên người chết. Đêm qua có người đem tới một cái tên, dặn ta đừng ghi vào cả hai.”',
+      'Ilyas nhìn mép giấy rách. “Đếm người thức thì trừ những người ngủ ở cánh Đông. Đếm người chết thì… đừng trừ ai cả.”'],
+    effects: { teachNpc: [['ilyas', 'torn_ledger']] }
+  },
+
   ilyas_vow: {
     speakerId: 'ilyas',
     mood: 'weary',
@@ -1111,12 +1226,32 @@ const DIALOGUES = {
   },
 
   npc_aldric: {
-    speakerId: 'aldric',
-    mood: 'weary',
-    lines: [
-      'Người thợ đá già phủi lớp bụi trắng trên đôi tay chai sạn.',
-      '“Ta là Aldric. Triều đình gọi ta lên Avelorn để khắc một tấm bia tưởng niệm thứ mười ba. Thế nhưng sáng nay mở túi đồ nghề ra, ta chẳng nhớ nổi cái tên nào đã được thuê để khắc lên đá... Chỉ nhớ mình đã từng khóc khi cầm đục.”'
+    variants: [
+      {
+        when: { flag: 'bell1_tolled' }, speakerId: 'aldric', mood: 'shaken',
+        lines: ['“Chuông vừa dứt thì nét đục cuối cùng tự rơi khỏi đá. Ta biết mình khắc mặt ai rồi. Vậy mà ta chẳng thể tả nổi ông ấy.”']
+      },
+      {
+        speakerId: 'aldric', mood: 'weary',
+        lines: ['“Ta là Aldric. Triều đình thuê ta khắc tấm bia thứ mười ba. Sáng nay ta mở túi đồ nghề, chẳng nhớ nổi cái tên. Chỉ nhớ mình đã khóc khi cầm đục.”'],
+        choices: [
+          { label: '“Tấm bia thứ mười ba dành cho ai?”', next: 'aldric_count' },
+          { label: 'Cho ông xem dấu bụi trên nhẫn bạc.', when: { flag: 'saw_memorial', item: 'silver_ring' }, next: 'aldric_ring' },
+          { label: 'Lặng lẽ rời đi.' }
+        ]
+      }
     ]
+  },
+
+  aldric_count: {
+    speakerId: 'aldric', mood: 'weary',
+    lines: ['“Mười hai tấm bia đầu có ngày mất. Tấm cuối chỉ có ngày mai.”']
+  },
+
+  aldric_ring: {
+    speakerId: 'aldric', mood: 'shaken',
+    lines: ['“Bụi ở hành lang Tây… ta nhận ra vết đục này. Sáng nay ta xóa tên người mà chính tay ta đã khắc khi ông ấy còn sống.”'],
+    effects: { addClues: ['stone_dust'], teachNpc: [['aldric', 'silver_ring']] }
   },
 
   npc_vesper: {
@@ -1136,30 +1271,49 @@ const DIALOGUES = {
         lines: [
           'Cô gái mang băng che một bên mắt khẽ ngân một giai điệu cầu hồn trầm buồn.',
           '“Tôi là Vesper. Tôi hát cho những lễ tang không còn người khóc. Chiếc chuông dưới hầm đã rung từ trước khi trời tối — mỗi lần nó rung, có một cái tên lại rơi khỏi trí nhớ người sống.”'
+        ],
+        choices: [
+          { label: '“Vì sao ngọn nến thứ mười ba lại gãy?”', next: 'vesper_rite' },
+          { label: 'Lắng nghe một lát rồi đi.' }
         ]
       }
     ]
   },
 
+  vesper_rite: {
+    speakerId: 'vesper', mood: 'haunted',
+    lines: ['“Mười hai ngọn cho người thức và người ngủ. Ngọn gãy là của người đã đi xa.”',
+      '“Lúc đưa tang, tiếng chuông khép lại bài hát. Muốn gọi người ấy trở về, phải đi ngược đường đưa tang.”'],
+    effects: { addClues: ['vesper_rite'] }
+  },
+
   npc_orin: {
     variants: [
       {
-        when: { clue: 'warm_bed' },
-        speakerId: 'orin',
-        mood: 'anxious',
-        lines: [
-          'Orin ôm chặt chiếc đèn lồng tắt ngúm, mắt đảo liên hồi:',
-          '“Tôi là Orin, người đưa thư bị kẹt lại vì sương xám. Khoan đã — anh nói Phòng IV còn ấm ư? Không thể nào! Chiều nay tôi rõ ràng thấy một bóng áo choàng màu rượu vang đi vào đó... nhưng lúc tôi quay lại gọi ăn tối thì chẳng có ai, và chẳng ai nhớ có người đó từng đến!”'
-        ]
+        when: { flag: 'bell1_tolled' }, speakerId: 'orin', mood: 'shaken',
+        lines: ['“Lúc chuông kêu, đèn tôi phụt tắt. Bây giờ có người cầm đèn phía bên kia cửa. Cứ mỗi lần tôi nhấc tay, người ấy cũng làm theo.”']
       },
       {
-        speakerId: 'orin',
-        mood: 'anxious',
-        lines: [
-          '“Tôi chỉ là người giữ đèn lồng đưa thư tới tu viện thôi! Lẽ ra tôi đã quay về thị trấn trước hoàng hôn, nhưng cả khu rừng bỗng hóa xám và cổng chính tự đóng băng. Tôi không thuộc về nơi này!”'
+        speakerId: 'orin', mood: 'anxious',
+        lines: ['“Tôi chỉ giữ đèn cho người đưa thư thôi! Lẽ ra tôi đã về thị trấn trước hoàng hôn. Sao tên tôi lại có trong sổ?”'],
+        choices: [
+          { label: 'Đưa sợi len màu rượu vang. “Anh thấy chủ nhân của nó chứ?”', when: { item: 'wine_wool_thread' }, next: 'orin_thread' },
+          { label: '“Anh có thấy ai khác ngoài mười hai người không?”', next: 'orin_count' },
+          { label: 'Để anh yên.' }
         ]
       }
     ]
+  },
+
+  orin_count: {
+    speakerId: 'orin', mood: 'anxious',
+    lines: ['“Có một người khoác áo đỏ về căn phòng mất bảng tên. Nếu tìm thấy một mẩu áo, tôi sẽ nhận ra ngay.”']
+  },
+
+  orin_thread: {
+    speakerId: 'orin', mood: 'anxious',
+    lines: ['“Đúng là áo của cô ấy! Có cả sáp trắng đây này. Lúc đưa tang, cô ấy tháo nhẫn trước khi thổi nến. Tôi cầm đèn, đứng sát bên mà.”'],
+    effects: { addClues: ['orin_thread'], teachNpc: [['orin', 'wine_wool_thread']] }
   },
 
   // === CHAPTER I CLIMAX: THE FIRST BELL ===
@@ -1182,7 +1336,7 @@ const DIALOGUES = {
     mood: 'haunted',
     lines: [
       'Một tiếng chuông đã điểm. Còn mười hai tiếng nữa.',
-      'Bức chân dung đã mất mặt. Chiếc giường ở Phòng IV đã nguội lạnh. Và trong tay tôi là bằng chứng cho thấy chính mình không phải kẻ ngoài cuộc vô tội.',
+      'Bức chân dung đã mất mặt. Chiếc giường ở Phòng IV đã nguội lạnh. Nét chữ trên trang sổ vẫn ám lấy tôi.',
       'Đêm ở Tu Viện Avelorn mới chỉ thực sự bắt đầu.'
     ],
     effects: {

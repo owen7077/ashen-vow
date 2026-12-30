@@ -7,10 +7,7 @@
   const dom = {
     menuScreen: document.getElementById('menuScreen'),
     gameScreen: document.getElementById('gameScreen'),
-    menuBgCanvas: document.getElementById('menuBgCanvas'),
     gameCanvas: document.getElementById('gameCanvas'),
-    menuCrestWrap: document.getElementById('menuCrestWrap'),
-    menuCrestImg: document.getElementById('menuCrestImg'),
 
     btnContinue: document.getElementById('btnContinue'),
     btnNewGame: document.getElementById('btnNewGame'),
@@ -20,7 +17,6 @@
 
     hudChapter: document.getElementById('hudChapter'),
     hudRoom: document.getElementById('hudRoom'),
-    hudBell: document.getElementById('hudBell'),
     hudBellText: document.getElementById('hudBellText'),
     hudIconBell: document.getElementById('hudIconBell'),
     hudIconJournal: document.getElementById('hudIconJournal'),
@@ -107,6 +103,7 @@
 
   const keys = new Set();
   let lastFrameMs = 0;
+  let pausedFrame = false;
   let stepSoundCooldown = 0;
   let subtitleTimer = null;
   let activeDialogue = null; // { dialogueId, node, lineIndex }
@@ -247,58 +244,14 @@
     }
   ];
 
-  function resolveEventCg(dialogueId, node) {
-    if (!dialogueId || !node) return null;
-    if (dialogueId === 'intro_wake') {
-      return {
-        id: 'cg_intro_wake',
-        src: 'assets/cg_intro_wake.png',
-        caption: 'Phòng Ngủ Cũ — Dòng chữ tro trên cổ tay'
-      };
-    }
-    if (dialogueId === 'obj_warm_bed') {
-      return {
-        id: 'cg_warm_bed',
-        src: 'assets/cg_warm_bed.png',
-        caption: 'Phòng Trống IV — Chiếc giường vẫn còn hơi ấm'
-      };
-    }
-    if (dialogueId === 'obj_cell_mirror' && node.speakerId === 'liora') {
-      return {
-        id: 'cg_mirror_liora',
-        src: 'assets/cg_mirror_liora.png',
-        caption: 'Gương Đồng Ố Mờ — Bóng hình người em gái'
-      };
-    }
-    if (dialogueId === 'obj_library_registry') {
-      return {
-        id: 'cg_twelve_ledger',
-        src: 'assets/cg_twelve_ledger.png',
-        caption: 'Thư Viện Cổ — Sổ Đăng Ký mười hai cái tên'
-      };
-    }
-    if (
-      (dialogueId === 'obj_ritual_chest' && engine.isUnlocked('ritual_chest')) ||
-      dialogueId === 'choice_page_keep' ||
-      dialogueId === 'choice_page_ilyas' ||
-      dialogueId === 'choice_page_soren'
-    ) {
-      return {
-        id: 'cg_ritual_chest',
-        src: 'assets/cg_ritual_chest.png',
-        caption: 'Rương Hồ Sơ Giao Ước — Trang danh sách hiến tế bị xé'
-      };
-    }
-    if (
-      dialogueId === 'climax_bell1' ||
-      (dialogueId === 'obj_nave_portrait' && node.mood === 'faceless')
-    ) {
-      return {
-        id: 'cg_first_bell',
-        src: 'assets/cg_first_bell.png',
-        caption: 'Tiếng Chuông Thứ Nhất — Bức chân dung mất khuôn mặt'
-      };
-    }
+  function resolveEventCg(dialogueId, node, lineIndex) {
+    const [wake, bed, mirror, ledger, chest, bell] = EVENT_CG_CATALOG;
+    if (dialogueId === 'intro_wake') return wake;
+    if (dialogueId === 'obj_warm_bed' && !engine.hasFlag('bell1_tolled')) return bed;
+    if (dialogueId === 'obj_cell_mirror' && node.speakerId === 'liora') return mirror;
+    if (dialogueId === 'obj_library_registry') return ledger;
+    if (dialogueId === 'obj_ritual_chest' && engine.isUnlocked('ritual_chest')) return chest;
+    if ((dialogueId === 'climax_bell1' && lineIndex >= 2) || node.mood === 'faceless') return bell;
     return null;
   }
 
@@ -360,12 +313,6 @@
   async function init() {
     mountStaticIcons();
 
-    // Graceful fallback if main menu crest or CG image fails to load
-    if (dom.menuCrestImg) {
-      dom.menuCrestImg.addEventListener('error', () => {
-        if (dom.menuCrestWrap) dom.menuCrestWrap.classList.add('hidden');
-      });
-    }
     dom.eventCgImg.addEventListener('load', () => {
       if (activeDialogue && activeEventCg && currentCgSrc === activeEventCg.src) {
         dom.eventCgCard.classList.remove('hidden');
@@ -383,7 +330,6 @@
       closeCgLightbox();
     });
 
-    window.AshenMenuBg.init(dom.menuBgCanvas);
     if (api && api.getSettings) {
       settings = await api.getSettings();
     }
@@ -410,7 +356,6 @@
     dom.optSfxVol.value = settings.sfxVolume;
 
     document.body.classList.toggle('large-subtitles', settings.subtitleSize === 'large');
-    window.AshenMenuBg.setLowGraphics(settings.lowGraphics);
     window.AshenAudio.setVolumes(settings);
     if (renderer) {
       renderer.setOptions({
@@ -433,10 +378,10 @@
   // =========================================================================
   function enterGame() {
     window.AshenAudio.ensureStarted();
-    window.AshenMenuBg.stop();
     dom.menuScreen.classList.remove('active');
     dom.gameScreen.classList.add('active');
     inGame = true;
+    pausedFrame = false;
 
     if (!renderer) {
       renderer = new window.AbbeyMap.AbbeyRenderer(dom.gameCanvas, window.CHAPTER_1_DATA);
@@ -446,10 +391,12 @@
       reduceFlashing: settings.reduceFlashing,
       zoom: ZOOM_PRESETS[zoomPresetIdx]
     });
-    const snap = engine.getSnapshot();
+    const snap = engine.state;
+    const position = window.AbbeyMap.restorePosition(engine.data, snap.player);
+    engine.setPlayerPos(position.x, position.y, snap.player.facing, position.roomId);
+    keys.clear();
     renderer.cam.x = snap.player.x;
     renderer.cam.y = snap.player.y;
-    window.AshenAudio.setBellState(snap.bellCount > 0);
     updateHud();
 
     if (!snap.flags.woke_up) {
@@ -466,27 +413,27 @@
     activeDialogue = null;
     hideEventCgCard();
     dom.dialogueOverlay.classList.add('hidden');
+    dom.toastStack.replaceChildren();
+    dom.worldSubtitle.classList.add('hidden');
+    window.AshenAudio.setScene(null, false);
     inGame = false;
     dom.gameScreen.classList.remove('active');
     dom.menuScreen.classList.add('active');
-    window.AshenMenuBg.start();
     await refreshContinueButton();
   }
 
   async function autoSaveCheckpoint() {
     if (!api || !api.saveSlot) return;
-    await api.saveSlot('autosave', engine.getSnapshot());
+    const result = await api.saveSlot('autosave', engine.getSnapshot()).catch(() => ({ ok: false }));
+    if (!result.ok) pushToast('Không thể lưu tiến trình.', 'bell');
   }
 
   function updateHud() {
-    const snap = engine.getSnapshot();
+    const snap = engine.state;
+    window.AshenAudio.setScene(snap.player.roomId, snap.bellCount > 0);
     dom.hudChapter.textContent = snap.chapterTitle.toUpperCase();
-    dom.hudRoom.textContent = snap.currentRoomName;
-    if (dom.hudBellText) {
-      dom.hudBellText.textContent = `Chuông: ${snap.bellCount} / XIII`;
-    } else {
-      dom.hudBell.textContent = `Chuông: ${snap.bellCount} / XIII`;
-    }
+    dom.hudRoom.textContent = engine.data.rooms[snap.player.roomId].name;
+    dom.hudBellText.textContent = `Chuông · ${snap.bellCount} / XIII`;
     dom.hudObjective.textContent = engine.getCurrentObjective();
   }
 
@@ -541,21 +488,23 @@
 
     keys.clear();
     activeDialogue = { dialogueId, node, lineIndex: 0 };
-    renderDialogueLine();
+    if (dialogueId === 'climax_bell1') {
+      pausedFrame = false;
+      window.AshenAudio.playBellToll();
+      window.AshenAudio.setScene('NAVE', true);
+      renderer.triggerBellShake(1800);
+    }
     dom.dialogueOverlay.classList.remove('hidden');
+    renderDialogueLine();
+    if (!dom.dialogueChoices.children.length) dom.dialogueOverlay.focus();
   }
 
   function renderDialogueLine() {
     if (!activeDialogue) return;
     const { dialogueId, node, lineIndex } = activeDialogue;
-    const pal = window.Portraits.getCharacterPalette(node.speakerId || 'eiren');
-
-    updateEventCgDisplay(resolveEventCg(dialogueId, node));
-
-    dom.dialoguePortrait.innerHTML = window.Portraits.renderPortraitSvg(node.speakerId || 'eiren', {
-      size: 96,
-      mood: node.mood || 'calm'
-    });
+    const bell = engine.hasFlag('bell1_tolled') || dialogueId === 'climax_bell1';
+    const pal = window.showPortrait(dom.dialoguePortrait, node.speakerId, node.mood, bell);
+    updateEventCgDisplay(resolveEventCg(dialogueId, node, lineIndex));
     dom.dialogueSpeaker.textContent = pal.name;
     dom.dialogueRole.textContent = pal.title;
     dom.dialogueText.textContent = node.lines[lineIndex];
@@ -574,13 +523,14 @@
         btn.addEventListener('click', () => handleDialogueChoice(choice));
         dom.dialogueChoices.appendChild(btn);
       });
+      dom.dialogueChoices.firstElementChild.focus({ preventScroll: true });
     } else {
       dom.dialogueChoices.classList.add('hidden');
       dom.dialogueContinue.classList.remove('hidden');
     }
   }
 
-  async function advanceDialogue() {
+  function advanceDialogue() {
     if (!activeDialogue || isLightboxOpen()) return;
     const { node, lineIndex } = activeDialogue;
     const isLast = lineIndex >= node.lines.length - 1;
@@ -599,10 +549,12 @@
     hideEventCgCard();
     dom.dialogueOverlay.classList.add('hidden');
 
-    await applyNodeEffects(finishedNode.effects);
+    applyNodeEffects(finishedNode.effects);
 
     if (finishedNode.openPuzzleId && !engine.isUnlocked(finishedNode.openPuzzleId)) {
-      openPuzzle(finishedNode.openPuzzleId);
+      const puzzle = engine.data.puzzles[finishedNode.openPuzzleId];
+      if (engine.checkCondition(puzzle.requires)) openPuzzle(puzzle.id);
+      else pushToast(puzzle.lockedText);
     } else if (finishedNode.openRegistryModal) {
       openJournal('registry');
     } else if (finishedNode.effects && finishedNode.effects.completeChapter) {
@@ -610,7 +562,7 @@
     }
   }
 
-  async function handleDialogueChoice(choice) {
+  function handleDialogueChoice(choice) {
     window.AshenAudio.playUiClick();
     activeDialogue = null;
     if (!choice.next) {
@@ -618,26 +570,21 @@
     }
     dom.dialogueOverlay.classList.add('hidden');
 
-    await applyNodeEffects(choice.effects);
+    applyNodeEffects(choice.effects);
 
     if (choice.next) {
       openDialogue(choice.next);
     }
   }
 
-  async function applyNodeEffects(effects) {
+  function applyNodeEffects(effects) {
     if (!effects) return;
     const notes = engine.applyEffects(effects);
     for (const n of notes) {
       pushToast(n.text, n.type);
-      if (n.type === 'bell') {
-        window.AshenAudio.playBellToll();
-        window.AshenAudio.setBellState(true);
-        if (renderer) renderer.triggerBellShake(2200);
-      }
     }
     updateHud();
-    await autoSaveCheckpoint();
+    autoSaveCheckpoint();
   }
 
   function handleInteract() {
@@ -651,7 +598,7 @@
     }
     if (isOverlayOpen()) return;
 
-    const snap = engine.getSnapshot();
+    const snap = engine.state;
     const nearest = window.AbbeyMap.findNearestTarget(window.CHAPTER_1_DATA, snap.player.x, snap.player.y);
     if (!nearest) return;
 
@@ -671,12 +618,13 @@
   const JOURNAL_SECTIONS = {
     clues: { eyebrow: 'MỤC I · DẤU VẾT THU THẬP', title: 'Manh mối & Ký ức' },
     items: { eyebrow: 'MỤC II · HÀNH TRANG CÁ NHÂN', title: 'Di vật mang theo' },
-    registry: { eyebrow: 'MỤC III · VĂN KHỐ AVELORN', title: 'Sổ Đăng Ký Cư Dân (XII)' },
+    registry: { eyebrow: 'MỤC III · VĂN KHỐ AVELORN', title: 'Sổ đăng ký cư dân' },
     choices: { eyebrow: 'MỤC IV · DẤU ẤN ĐỊNH MỆNH', title: 'Lựa chọn đã đưa ra' },
     sketches: { eyebrow: 'MỤC V · KÝ ỨC BẰNG HÌNH', title: 'Ký họa sự kiện' }
   };
 
   function openJournal(tab = 'clues') {
+    keys.clear();
     activeJournalTab = JOURNAL_SECTIONS[tab] ? tab : 'clues';
     window.AshenAudio.playPaper();
     dom.journalModal.querySelectorAll('.tab-btn').forEach((b) => {
@@ -698,12 +646,12 @@
 
     if (dom.journalMetaStatus) {
       dom.journalMetaStatus.textContent =
-        `${snap.currentRoomName} · Chuông: ${snap.bellCount}/XIII · Manh mối: ${snap.clues.length}/${totalClues}`;
+        `${engine.data.rooms[snap.player.roomId].name} · Chuông: ${snap.bellCount}/XIII · Manh mối: ${snap.clues.length}/${totalClues}`;
     }
   }
 
   function renderJournalTab() {
-    const snap = engine.getSnapshot();
+    const snap = engine.state;
     updateJournalCounts(snap);
 
     const sec = JOURNAL_SECTIONS[activeJournalTab] || JOURNAL_SECTIONS.clues;
@@ -742,7 +690,7 @@
       }
     } else if (activeJournalTab === 'registry') {
       if (!engine.hasClue('twelve_names_ledger')) {
-        body.innerHTML = '<div class="ledger-empty-note">Trang giấy vẫn còn để trắng. Bạn chưa tìm thấy Sổ Đăng Ký Tu Viện — hãy kiểm tra bục đọc tại Thư Viện Cổ.</div>';
+        body.innerHTML = '<div class="ledger-empty-note">Trang giấy vẫn còn để trắng. Bạn chưa tìm thấy Sổ Đăng Ký Tu Viện.</div>';
         return;
       }
       const rows = window.CHAPTER_1_DATA.registryTwelveNames.map((r) => (
@@ -777,7 +725,7 @@
       const unlockedCount = EVENT_CG_CATALOG.filter((c) => c.isUnlocked()).length;
       const intro = document.createElement('p');
       intro.className = 'sketches-progress';
-      intro.textContent = `Đã ghi nhận ${unlockedCount} / ${EVENT_CG_CATALOG.length} ký họa khoảnh khắc trong đêm thứ mười ba. Nhấn vào từng bức tranh để xem toàn khung.`;
+      intro.textContent = `Đã ghi nhận ${unlockedCount} / ${EVENT_CG_CATALOG.length} ký họa khoảnh khắc trong đêm thứ mười ba.`;
       body.appendChild(intro);
 
       const grid = document.createElement('div');
@@ -817,7 +765,6 @@
             </div>
             <div class="sketch-meta-loc">KÝ HỌA ${escapeHtml(cg.num)} · CHƯA KHÁM PHÁ</div>
             <div class="sketch-meta-title">Ký ức vẫn chìm trong sương tro</div>
-            <div class="sketch-meta-note">Tiếp tục điều tra các phòng và hiện vật trong Tu Viện Avelorn để khôi phục khoảnh khắc này.</div>
           `;
         }
 
@@ -834,6 +781,7 @@
     const p = window.CHAPTER_1_DATA.puzzles[puzzleId];
     if (!p) return;
     activePuzzleId = puzzleId;
+    dom.btnPuzzleSubmit.textContent = puzzleId === 'ash_rite' ? 'Ấn nhẫn xuống tro' : 'Khớp chốt đồng';
     dom.puzzleTitle.textContent = p.title;
     dom.puzzlePrompt.textContent = p.prompt;
     dom.puzzleFeedback.textContent = '';
@@ -848,7 +796,7 @@
         <div class="wheel-label">${escapeHtml(w.label)}</div>
         <div class="brass-cylinder">
           <button type="button" class="dial-arrow dial-up" aria-label="Xoay vòng đồng lên">▲</button>
-          <div class="brass-drum" tabindex="0" role="spinbutton" aria-label="${escapeAttr(w.label)}" title="Nhấn hoặc cuộn chuột để xoay vòng đồng">
+          <div class="brass-drum" tabindex="0" role="spinbutton" aria-label="${escapeAttr(w.label)}" aria-valuemin="1" aria-valuemax="${w.options.length}">
             <span class="drum-ghost drum-prev"></span>
             <span class="drum-value"></span>
             <span class="drum-ghost drum-next"></span>
@@ -873,6 +821,8 @@
         const nextIdx = (curIdx + 1) % total;
         prevEl.textContent = w.options[prevIdx];
         valEl.textContent = w.options[curIdx];
+        drumEl.setAttribute('aria-valuenow', curIdx + 1);
+        drumEl.setAttribute('aria-valuetext', w.options[curIdx]);
         nextEl.textContent = w.options[nextIdx];
       }
 
@@ -912,6 +862,7 @@
     });
 
     dom.puzzleModal.classList.remove('hidden');
+    dom.puzzleWheels.querySelector('.brass-drum').focus();
   }
 
   async function submitPuzzle() {
@@ -929,22 +880,26 @@
         for (const n of res.notifications) pushToast(n.text, n.type);
       }
       updateHud();
-      await autoSaveCheckpoint();
+      autoSaveCheckpoint();
       if (pid === 'ritual_chest') {
         openDialogue('obj_ritual_chest');
+      } else if (pid === 'ash_rite') {
+        openDialogue('obj_chapel_altar');
       }
     } else {
       window.AshenAudio.playLockFail();
       dom.puzzleFeedback.textContent = res.message;
+      await autoSaveCheckpoint();
     }
   }
 
   async function openSaveModal(mode) {
+    keys.clear();
     saveModalMode = mode;
     dom.saveModalTitle.textContent = mode === 'pause' ? 'Tạm Dừng · Lưu & Tải Tiến Trình' : 'Tải Bản Lưu';
     dom.pauseExtraActions.classList.toggle('hidden', mode !== 'pause');
-    await renderSaveSlots();
     dom.saveModal.classList.remove('hidden');
+    await renderSaveSlots();
   }
 
   async function renderSaveSlots() {
@@ -952,7 +907,7 @@
     dom.saveSlotList.innerHTML = '';
 
     const labels = {
-      autosave: 'Tự động lưu (Checkpoint)',
+      autosave: 'Tự động lưu',
       slot1: 'Ô lưu I',
       slot2: 'Ô lưu II',
       slot3: 'Ô lưu III'
@@ -987,7 +942,7 @@
   }
 
   function openChapterEnd() {
-    const snap = engine.getSnapshot();
+    const snap = engine.state;
     const choicesHtml = snap.choicesMade.length > 0
       ? snap.choicesMade.map((c) => `<li><strong>${escapeHtml(c.label)}:</strong> ${escapeHtml(c.summary)}</li>`).join('')
       : '<li>Bạn đã đi qua Chương I trong im lặng.</li>';
@@ -996,7 +951,7 @@
       <p><strong>Manh mối đã thu thập:</strong> ${snap.clues.length} / ${Object.keys(window.CHAPTER_1_DATA.clues).length}</p>
       <p><strong>Những quyết định sẽ định hình Chương II – V:</strong></p>
       <ul>${choicesHtml}</ul>
-      <p style="color:var(--text-muted);margin-bottom:0">Tiến trình đã được lưu tự động. Dữ liệu trạng thái (niềm tin, kiến thức từng NPC, di vật và lựa chọn) đã sẵn sàng cho Chương II — Những Người Bị Lãng Quên.</p>
+      <p style="color:var(--text-muted);margin-bottom:0">Những người bị lãng quên vẫn còn ở bên kia cánh cửa.</p>
     `;
     dom.chapterEndModal.classList.remove('hidden');
   }
@@ -1011,11 +966,21 @@
     lastFrameMs = nowMs;
 
     if (!inGame || !renderer) return;
+    let paused = isOverlayOpen();
+    if (!paused && engine.state.player.roomId === 'NAVE' && engine.isClimaxReady()) {
+      openDialogue('climax_bell1');
+      paused = true;
+    }
 
-    const snap = engine.getSnapshot();
+    // Modal content is HTML. Keep the last map frame instead of uploading it again.
+    const tolling = activeDialogue?.dialogueId === 'climax_bell1';
+    if (paused && pausedFrame && !(tolling && nowMs < renderer.shakeUntilMs)) return;
+    pausedFrame = paused;
+
+    const snap = engine.state;
     let isWalking = false;
 
-    if (!isOverlayOpen()) {
+    if (!paused) {
       engine.addPlayTime(dtSec);
 
       let dx = 0, dy = 0;
@@ -1028,7 +993,6 @@
         const len = Math.hypot(dx, dy);
         dx /= len;
         dy /= len;
-        isWalking = true;
 
         const facing = Math.abs(dx) > Math.abs(dy)
           ? (dx > 0 ? 'east' : 'west')
@@ -1047,10 +1011,11 @@
         const currentRoom = window.AbbeyMap.findRoomAt(rooms, nx, ny);
         const nextRoomId = currentRoom ? currentRoom.id : prevRoomId;
 
+        isWalking = nx !== snap.player.x || ny !== snap.player.y;
         engine.setPlayerPos(nx, ny, facing, nextRoomId);
 
         stepSoundCooldown -= dtSec;
-        if (stepSoundCooldown <= 0 && (nx !== snap.player.x || ny !== snap.player.y)) {
+        if (stepSoundCooldown <= 0 && isWalking) {
           const isStone = !currentRoom || !currentRoom.floorStyle.startsWith('wood');
           window.AshenAudio.playFootstep(isStone);
           stepSoundCooldown = 0.36;
@@ -1058,21 +1023,16 @@
 
         if (nextRoomId !== prevRoomId) {
           updateHud();
-          const roomObj = rooms[nextRoomId];
-          if (roomObj) showWorldSubtitle(roomObj.ambientNote);
-          if (nextRoomId === 'NAVE' && engine.isClimaxReady()) {
-            openDialogue('climax_bell1');
-          }
+          showWorldSubtitle(rooms[nextRoomId].ambientNote);
         }
       }
     }
 
-    const updatedSnap = engine.getSnapshot();
-    const nearest = isOverlayOpen()
+    const nearest = paused
       ? null
-      : window.AbbeyMap.findNearestTarget(window.CHAPTER_1_DATA, updatedSnap.player.x, updatedSnap.player.y);
+      : window.AbbeyMap.findNearestTarget(window.CHAPTER_1_DATA, snap.player.x, snap.player.y);
 
-    renderer.render(updatedSnap, nearest, isWalking, nowMs, dtSec);
+    renderer.render(snap, nearest, isWalking, nowMs, dtSec, tolling);
   }
 
   // =========================================================================
@@ -1108,6 +1068,14 @@
       if (api && api.quitGame) api.quitGame();
     });
 
+    dom.gameCanvas.addEventListener('click', event => {
+      if (renderer?.targetBounds) {
+        const { x, y, w, h } = renderer.targetBounds;
+        const px = event.offsetX * renderer.dpr;
+        const py = event.offsetY * renderer.dpr;
+        if (px >= x && px <= x + w && py >= y && py <= y + h) handleInteract();
+      }
+    });
     dom.btnHudJournal.addEventListener('click', () => openJournal('clues'));
     dom.btnHudZoom.addEventListener('click', () => {
       zoomPresetIdx = (zoomPresetIdx + 1) % ZOOM_PRESETS.length;
@@ -1156,7 +1124,7 @@
 
       if (writeSlot) {
         const res = await api.saveSlot(writeSlot, engine.getSnapshot());
-        if (res.ok) pushToast('Đã lưu tiến trình.', 'info');
+        pushToast(res.ok ? 'Đã lưu tiến trình.' : 'Không thể ghi bản lưu.', res.ok ? 'info' : 'bell');
         await renderSaveSlots();
       } else if (loadSlot) {
         const data = await api.loadSlot(loadSlot);
@@ -1193,6 +1161,8 @@
     dom.optSfxVol.addEventListener('input', () => updateSetting({ sfxVolume: Number(dom.optSfxVol.value) }));
 
     // Keyboard controls
+    window.addEventListener('resize', () => { pausedFrame = false; });
+    window.addEventListener('blur', () => keys.clear());
     window.addEventListener('keydown', (e) => {
       if (isLightboxOpen()) {
         if (e.code === 'Escape' || e.code === 'Space' || e.code === 'KeyE') {
@@ -1202,23 +1172,27 @@
         return;
       }
 
-      if (!inGame) return;
+      if (!inGame) {
+        if (e.code === 'Escape') closeAllModals();
+        return;
+      }
+      if (e.target.closest?.('button') && ['Space', 'Enter'].includes(e.code)) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        if (dom.puzzleModal.classList.contains('hidden')) {
+        if (!isOverlayOpen() || activeDialogue) {
           e.preventDefault();
         }
       }
-      keys.add(e.code);
+      if (!isOverlayOpen() && !e.repeat) keys.add(e.code);
 
-      if (e.code === 'KeyE' || (activeDialogue && (e.code === 'Space' || e.code === 'Enter'))) {
+      if (e.code === 'KeyE' || (activeDialogue && ['Space', 'Enter'].includes(e.code))) {
         if (!e.repeat) handleInteract();
       } else if (e.code === 'KeyJ' && !activeDialogue && !e.repeat) {
-        if (dom.journalModal.classList.contains('hidden')) openJournal(activeJournalTab);
+        if (!isOverlayOpen()) openJournal(activeJournalTab);
         else dom.journalModal.classList.add('hidden');
       } else if (e.code === 'Escape' && !e.repeat) {
         if (!dom.journalModal.classList.contains('hidden') || !dom.puzzleModal.classList.contains('hidden') || !dom.settingsModal.classList.contains('hidden') || !dom.saveModal.classList.contains('hidden')) {
           closeAllModals();
-        } else if (!activeDialogue) {
+        } else if (!isOverlayOpen()) {
           openSaveModal('pause');
         }
       }

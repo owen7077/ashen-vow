@@ -5,30 +5,31 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>THE ASHEN VOW — Lời Thề Tàn Tro</title>
+  <link rel="icon" href="assets/icon.ico" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <!-- ================= CINEMATIC MAIN MENU ================= -->
   <section id="menuScreen" class="screen active">
-    <canvas id="menuBgCanvas"></canvas>
-    <div class="menu-vignette"></div>
     <div class="menu-content">
-      <div id="menuCrestWrap" class="menu-crest-wrap">
-        <img id="menuCrestImg" class="menu-crest-img" src="assets/abbey_crest.png" alt="Huy hiệu Tu Viện Avelorn" />
+      <div class="menu-ornament" aria-hidden="true">
+        <svg viewBox="0 0 84 88" fill="none" stroke="currentColor">
+          <path d="M42 3 67 39 42 85 17 39Z M42 12 61 40 42 76 23 40Z" opacity=".65"/>
+          <circle cx="42" cy="42" r="29" stroke-dasharray="1 3"/>
+          <path d="M5 42h19m36 0h19M42 2v26m-5-8h10M27 54c10-8 0-24 15-24s5 16 15 24H27Zm5-5h20M37 55q5 10 10 0" stroke-width="1.5"/>
+          <path d="m42 32 3 9-3 6-3-6Z M42 0l3 5-3 5-3-5Z" fill="currentColor"/>
+        </svg>
       </div>
-      <div class="menu-eyebrow">TU VIỆN AVELORN · ĐÊM HIẾN TẾ THỨ XIII</div>
-      <h1 class="menu-title">THE ASHEN VOW</h1>
-      <div class="menu-subtitle">LỜI THỀ TÀN TRO</div>
-      <p class="menu-quote">“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.”</p>
-
+      <h1 class="menu-title"><span>The</span>Ashen Vow</h1>
+      <div class="menu-subtitle">Lời thề tàn tro</div>
       <nav class="menu-nav" aria-label="Menu chính">
         <button id="btnContinue" class="menu-btn primary hidden">Tiếp tục hành trình</button>
-        <button id="btnNewGame" class="menu-btn primary">Bắt đầu Chương I</button>
+        <button id="btnNewGame" class="menu-btn primary">Bắt đầu</button>
         <button id="btnOpenLoad" class="menu-btn">Tải bản lưu</button>
         <button id="btnOpenSettings" class="menu-btn">Tùy chọn</button>
         <button id="btnQuit" class="menu-btn subtle">Thoát</button>
       </nav>
-      <div class="menu-footer">Phiên bản Vertical Slice · Chương I: Người Không Tên · 100% Offline</div>
+      <div class="menu-footer">Chương I &nbsp; ✧ &nbsp; Người không tên</div>
     </div>
   </section>
 
@@ -47,17 +48,17 @@
           <span id="hudIconBell" class="hud-pill-icon" aria-hidden="true"></span>
           <span id="hudBellText" class="hud-pill-label">Chuông: 0 / XIII</span>
         </div>
-        <button id="btnHudJournal" class="hud-pill interactive" title="Mở Nhật ký điều tra (J)">
+        <button id="btnHudJournal" class="hud-pill interactive" title="Mở Nhật ký điều tra">
           <span id="hudIconJournal" class="hud-pill-icon" aria-hidden="true"></span>
-          <span class="hud-pill-label">Nhật ký [J]</span>
+          <span class="hud-pill-label">Nhật ký</span>
         </button>
         <button id="btnHudZoom" class="hud-pill interactive" title="Thu phóng camera">
           <span id="hudIconZoom" class="hud-pill-icon" aria-hidden="true"></span>
           <span class="hud-pill-label">Thu phóng</span>
         </button>
-        <button id="btnHudMenu" class="hud-pill interactive" title="Tạm dừng / Lưu game (ESC)">
+        <button id="btnHudMenu" class="hud-pill interactive" title="Tạm dừng / Lưu game">
           <span id="hudIconMenu" class="hud-pill-icon" aria-hidden="true"></span>
-          <span class="hud-pill-label">Menu [ESC]</span>
+          <span class="hud-pill-label">Menu</span>
         </button>
       </div>
     </header>
@@ -65,15 +66,10 @@
     <!-- Subtle World Subtitle & Objective Whisper -->
     <div id="worldSubtitle" class="world-subtitle hidden" aria-live="polite"></div>
     <div id="toastStack" class="toast-stack" aria-live="polite"></div>
-    <footer class="hud-bottom">
-      <div id="hudObjective" class="hud-objective"></div>
-      <div class="hud-controls">WASD / Mũi tên: Di chuyển · E: Tương tác · J: Nhật ký · ESC: Lưu / Tùy chọn</div>
-    </footer>
-
     <!-- Cinematic Event CG & Branching Dialogue Overlay -->
-    <div id="dialogueOverlay" class="dialogue-overlay hidden" role="dialog" aria-modal="true">
+    <div id="dialogueOverlay" tabindex="-1" class="dialogue-overlay hidden" role="dialog" aria-modal="true">
       <!-- Ornate Gothic Event CG Showcase Card -->
-      <figure id="eventCgCard" class="event-cg-card hidden" title="Nhấn để phóng to tranh minh họa">
+      <figure id="eventCgCard" class="event-cg-card hidden" title="Xem tranh">
         <div class="event-cg-frame">
           <span class="cg-corner tl" aria-hidden="true"></span>
           <span class="cg-corner tr" aria-hidden="true"></span>
@@ -82,7 +78,7 @@
           <div class="event-cg-viewport">
             <img id="eventCgImg" class="event-cg-img" src="" alt="Minh họa sự kiện đặc biệt" />
             <div class="event-cg-vignette"></div>
-            <span class="event-cg-zoom-badge">Phóng to ⤢</span>
+            <span class="event-cg-zoom-badge">⤢</span>
           </div>
         </div>
         <figcaption id="eventCgCaption" class="event-cg-caption"></figcaption>
@@ -108,7 +104,7 @@
           </div>
           <p id="dialogueText" class="dialogue-text"></p>
           <div id="dialogueChoices" class="dialogue-choices hidden"></div>
-          <div id="dialogueContinue" class="dialogue-continue">Nhấn [E] hoặc [Space] để tiếp tục ▸</div>
+          <div id="dialogueContinue" class="dialogue-continue">Tiếp &nbsp; ❯</div>
         </div>
       </div>
     </div>
@@ -127,8 +123,7 @@
         <aside class="ledger-page ledger-page-left">
           <div class="ledger-book-header">
             <div class="ledger-eyebrow">TU VIỆN AVELORN · ĐÊM THỨ XIII</div>
-            <h2 id="journalBookTitle" class="ledger-book-title">Sổ Ghi Chép Tang Lễ — Eiren</h2>
-            <div class="ledger-book-sub">Bản ghi chép cá nhân của Người Không Tên</div>
+            <h2 id="journalBookTitle" class="ledger-book-title">Sổ tang của Eiren</h2>
           </div>
 
           <div class="ledger-wax-divider" aria-hidden="true">
@@ -157,7 +152,7 @@
             </button>
             <button class="tab-btn" data-tab="registry">
               <span class="tab-icon" data-tab-icon="registry" aria-hidden="true"></span>
-              <span class="tab-label">Sổ Đăng Ký XII</span>
+              <span class="tab-label">Sổ đăng ký</span>
               <span id="tabCountRegistry" class="tab-badge">XII</span>
             </button>
             <button class="tab-btn" data-tab="choices">
@@ -174,7 +169,7 @@
 
           <div class="ledger-left-footer">
             <div id="journalMetaStatus" class="ledger-meta-status"></div>
-            <p class="ledger-epigraph">“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.”</p>
+            <p id="hudObjective" class="ledger-epigraph"></p>
           </div>
         </aside>
 
@@ -188,7 +183,7 @@
               <div id="journalSectionEyebrow" class="ledger-section-eyebrow">TRANG GHI CHÉP I</div>
               <h3 id="journalSectionTitle" class="ledger-section-title">Manh mối &amp; Ký ức</h3>
             </div>
-            <button class="ledger-close-btn" data-close="journalModal" title="Đóng sổ nhật ký (J / ESC)">✕ Đóng sổ</button>
+            <button class="ledger-close-btn" data-close="journalModal" title="Đóng sổ nhật ký">✕ Đóng sổ</button>
           </div>
           <div id="journalBody" class="ledger-scroll-area"></div>
         </section>
@@ -204,7 +199,7 @@
           <span id="puzzleHeaderIcon" class="puzzle-header-icon" aria-hidden="true"></span>
           <h2 id="puzzleTitle">Khóa Ba Vòng Đồng</h2>
         </div>
-        <button class="icon-btn" data-close="puzzleModal">✕</button>
+        <button class="icon-btn" data-close="puzzleModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
         <p id="puzzlePrompt" class="puzzle-prompt"></p>
@@ -223,7 +218,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="saveModalTitle">Lưu &amp; Tải Tiến Trình</h2>
-        <button class="icon-btn" data-close="saveModal">✕</button>
+        <button class="icon-btn" data-close="saveModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
         <div id="saveSlotList" class="save-list"></div>
@@ -239,12 +234,12 @@
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Tùy Chọn Đồ Họa &amp; Âm Thanh</h2>
-        <button class="icon-btn" data-close="settingsModal">✕</button>
+        <h2>Tùy chọn</h2>
+        <button class="icon-btn" data-close="settingsModal" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body settings-grid">
         <label class="setting-row">
-          <span>Tắt shader nặng (Chế độ 2D nhẹ)</span>
+          <span>Đồ họa nhẹ</span>
           <input id="optLowGraphics" type="checkbox" />
         </label>
         <label class="setting-row">
@@ -267,7 +262,7 @@
           <input id="optMasterVol" type="range" min="0" max="1" step="0.05" />
         </label>
         <label class="setting-row">
-          <span>Âm thanh nền (Gió &amp; Drone)</span>
+          <span>Nhạc và âm thanh môi trường</span>
           <input id="optAmbientVol" type="range" min="0" max="1" step="0.05" />
         </label>
         <label class="setting-row">
@@ -297,7 +292,7 @@
     <div class="cg-lightbox-inner">
       <div class="cg-lightbox-topbar">
         <span class="cg-lightbox-tag">KÝ HỌA SỰ KIỆN · TU VIỆN AVELORN</span>
-        <button id="btnCloseLightbox" class="cg-lightbox-close" type="button">✕ Thu nhỏ [ESC]</button>
+        <button id="btnCloseLightbox" class="cg-lightbox-close" type="button">✕ Thu nhỏ</button>
       </div>
       <div class="cg-lightbox-frame">
         <span class="cg-corner tl" aria-hidden="true"></span>
@@ -316,7 +311,6 @@
   <script src="portraits.js"></script>
   <script src="icons.js"></script>
   <script src="audio.js"></script>
-  <script src="mainMenu.js"></script>
   <script src="abbeyMap.js"></script>
   <script src="app.js"></script>
 </body>

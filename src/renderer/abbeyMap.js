@@ -9,7 +9,7 @@
   const PLAYER_RADIUS = 6;
   const INTERACT_RANGE = 34;
 
-  const UI_FONT = "'Segoe UI', Tahoma, -apple-system, BlinkMacSystemFont, sans-serif";
+  const UI_FONT = "'Literata', Georgia, serif";
   const OUTLINE_DARK = '#0b0d13';
 
   // =========================================================================
@@ -25,12 +25,12 @@
   }
 
   function isPointInDoorway(rooms, x, y) {
-    const pad = 7;
+    const pad = PLAYER_RADIUS + 2;
     for (const r of Object.values(rooms)) {
       const d = r.doors || {};
       if (d.north) {
         for (const [x1, x2] of d.north) {
-          if (x >= x1 + 3 && x <= x2 - 3 && Math.abs(y - r.y) <= pad) return true;
+          if (x >= x1 + 3 && x <= x2 - 3 && Math.abs(y - r.y) <= 14) return true;
         }
       }
       if (d.south) {
@@ -54,11 +54,15 @@
 
   function canMoveTo(rooms, x, y) {
     if (x < 16 || x > LOGICAL_W - 16 || y < 20 || y > LOGICAL_H - 16) return false;
-    if (isPointInDoorway(rooms, x, y)) return true;
 
     const r = findRoomAt(rooms, x, y);
     if (!r) return false;
 
+    for (const [left, top, right, bottom] of r.solids || []) {
+      if (x > left - PLAYER_RADIUS && x < right + PLAYER_RADIUS &&
+          y > top - PLAYER_RADIUS && y < bottom + PLAYER_RADIUS) return false;
+    }
+    if (isPointInDoorway(rooms, x, y)) return true;
     const wallPad = PLAYER_RADIUS + 2;
     const wallTopPad = 14; // 2.5D north wall height
     if (x < r.x + wallPad || x > r.x + r.w - wallPad) return false;
@@ -66,11 +70,33 @@
     return true;
   }
 
+  // A v0.1 save may place Eiren inside newly solid furniture.
+  function restorePosition(data, player) {
+    const room = data.rooms[player.roomId];
+    if (!room || !Number.isFinite(player.x) || !Number.isFinite(player.y)) return data.start;
+    if (canMoveTo(data.rooms, player.x, player.y) && findRoomAt(data.rooms, player.x, player.y) === room) return player;
+    let best = data.start, distance = Infinity;
+    for (let x = room.x + 1; x < room.x + room.w; x++) {
+      for (let y = room.y + 1; y < room.y + room.h; y++) {
+        const d = (x - player.x) ** 2 + (y - player.y) ** 2;
+        if (d < distance && canMoveTo(data.rooms, x, y)) {
+          best = { x, y, roomId: room.id };
+          distance = d;
+        }
+      }
+    }
+    return best;
+  }
+
   function findNearestTarget(chapterData, px, py) {
+    const rooms = Object.values(chapterData.rooms).filter(r =>
+      px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+    if (!rooms.length) return null;
     let best = null;
     let bestDist = INTERACT_RANGE;
 
     for (const npc of chapterData.npcs) {
+      if (!rooms.some(r => r.id === npc.roomId)) continue;
       const dist = Math.hypot(npc.x - px, npc.y - py);
       if (dist < bestDist) {
         bestDist = dist;
@@ -78,6 +104,7 @@
       }
     }
     for (const obj of chapterData.interactables) {
+      if (!rooms.some(r => r.id === obj.roomId)) continue;
       const dist = Math.hypot(obj.x - px, obj.y - py);
       if (dist < bestDist) {
         bestDist = dist;
@@ -153,6 +180,8 @@
     precision highp float;
     varying vec2 v_uv;
     uniform sampler2D u_worldTex;
+    uniform sampler2D u_actors;
+    uniform vec4 u_view;
     uniform vec2 u_screenSize;
     uniform vec2 u_worldSize;
     uniform vec2 u_texelSize;
@@ -208,7 +237,8 @@
         return;
       }
 
-      vec3 base = texture2D(u_worldTex, texUv).rgb;
+      vec4 layer = texture2D(u_actors, (worldPx - u_view.xy) / u_view.zw);
+      vec3 base = mix(texture2D(u_worldTex, texUv).rgb, layer.rgb, layer.a);
 
       // Micro-relief normal approximation from supersampled pixel edges + soft warm bloom tap
       vec3 cR = texture2D(u_worldTex, clamp(texUv + vec2(u_texelSize.x, 0.0), 0.0, 1.0)).rgb;
@@ -239,6 +269,7 @@
         vec4 pr = u_lightsPosRad[i];
         vec4 ci = u_lightsColInt[i];
         vec2 toLight = pr.xy - worldPx;
+        if (dot(toLight, toLight) >= pr.z * pr.z) continue;
         float d = length(toLight);
         float normD = clamp(1.0 - d / max(pr.z, 1.0), 0.0, 1.0);
         // Smooth inverse-quadratic HD-2D falloff with soft core
@@ -281,6 +312,65 @@
   // =========================================================================
   // 2.5D HD-2D CUTAWAY PIXEL-ART ABBEY RENDERER
   // =========================================================================
+  const CAST_SPECS = {
+    eiren: {
+      skin: '#dfd0c2', skinSh: '#b8a290',
+      hair: '#222631', hairHi: '#414a5e',
+      coat: '#262933', coatHi: '#383d4d', coatSh: '#15171f',
+      inner: '#6e2431', accent: '#d6a85c', scarf: '#505463',
+      boots: '#1b1719', kind: 'eiren'
+    },
+    soren: {
+      skin: '#d6c7ba', skinSh: '#ae9c8e',
+      hair: '#1b1d24', hairHi: '#343845',
+      coat: '#2b161d', coatHi: '#45222d', coatSh: '#170b0f',
+      inner: '#8c2633', accent: '#cfa65c',
+      boots: '#1a1416', kind: 'soren'
+    },
+    caelan: {
+      skin: '#d8beab', skinSh: '#ae917c',
+      hair: '#2d2624', hairHi: '#524642',
+      coat: '#434957', coatHi: '#687185', coatSh: '#242833',
+      inner: '#7d202e', accent: '#a82c3d',
+      boots: '#241e1c', kind: 'caelan'
+    },
+    mara: {
+      skin: '#e2cbb8', skinSh: '#ba9d88',
+      hair: '#3b2621', hairHi: '#63433a',
+      coat: '#4d403a', coatHi: '#66564e', coatSh: '#2e2522',
+      inner: '#dfd2c3', accent: '#b97b62',
+      boots: '#29201d', kind: 'mara'
+    },
+    ilyas: {
+      skin: '#d7c3b2', skinSh: '#b09884',
+      hair: '#757b8a', hairHi: '#aeb6c7',
+      coat: '#2b212e', coatHi: '#413245', coatSh: '#18121a',
+      inner: '#7a592d', accent: '#d4a859',
+      boots: '#1c171c', kind: 'ilyas'
+    },
+    aldric: {
+      skin: '#cfb49e', skinSh: '#a68b74',
+      hair: '#52565e', hairHi: '#838894',
+      coat: '#453e37', coatHi: '#5e554c', coatSh: '#292420',
+      inner: '#6b655e', accent: '#9ca3b0',
+      boots: '#36302b', kind: 'aldric'
+    },
+    vesper: {
+      skin: '#dfd3ca', skinSh: '#b8a89c',
+      hair: '#231f2b', hairHi: '#494159',
+      coat: '#242030', coatHi: '#39334d', coatSh: '#14111c',
+      inner: '#6e2537', accent: '#a899c4',
+      boots: '#1a1721', kind: 'vesper'
+    },
+    orin: {
+      skin: '#d9bea8', skinSh: '#b3957d',
+      hair: '#4a3728', hairHi: '#735741',
+      coat: '#3d352b', coatHi: '#574c3e', coatSh: '#241f19',
+      inner: '#7d5c34', accent: '#e0a54c',
+      boots: '#261e18', kind: 'orin'
+    }
+  };
+
   class AbbeyRenderer {
     constructor(canvasEl, chapterData) {
       this.canvas = canvasEl;
@@ -302,8 +392,10 @@
       this.staticCtx.imageSmoothingEnabled = false;
 
       this.worldCanvas = document.createElement('canvas');
-      this.worldCanvas.width = BUF_W;
-      this.worldCanvas.height = BUF_H;
+      this.posRad = new Float32Array(64);
+      this.colInt = new Float32Array(64);
+      this.hero = { id: 'eiren' };
+      this.actors = [this.hero, ...this.data.npcs];
       this.worldCtx = this.worldCanvas.getContext('2d');
       this.worldCtx.imageSmoothingEnabled = false;
 
@@ -357,14 +449,19 @@
     }
 
     _ensureWebGL() {
-      if (this.lowGraphics) return null;
-      if (this.glState && this.glState.canvas.width === this.canvas.width && this.glState.canvas.height === this.canvas.height) {
+      if (this.lowGraphics || this.glUnavailable) return null;
+      if (this.glState) {
+        const { canvas, gl } = this.glState;
+        if (gl.isContextLost()) return null;
+        if (canvas.width !== this.canvas.width) canvas.width = this.canvas.width;
+        if (canvas.height !== this.canvas.height) canvas.height = this.canvas.height;
         return this.glState;
       }
       const glCanvas = document.createElement('canvas');
       glCanvas.width = this.canvas.width;
       glCanvas.height = this.canvas.height;
       const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false });
+      this.glUnavailable = true;
       if (!gl) return null;
 
       const compile = (type, src) => {
@@ -390,19 +487,28 @@
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      for (const unit of [gl.TEXTURE0, gl.TEXTURE1]) {
+        gl.activeTexture(unit);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (unit === gl.TEXTURE0) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.staticCanvas);
+        }
+      }
+      glCanvas.addEventListener('webglcontextlost', event => event.preventDefault());
+      glCanvas.addEventListener('webglcontextrestored', () => { this.glState = null; });
 
+      this.glUnavailable = false;
       this.glState = {
         canvas: glCanvas,
         gl,
         program: prog,
-        tex,
         u: {
+          actors: gl.getUniformLocation(prog, 'u_actors'),
+          view: gl.getUniformLocation(prog, 'u_view'),
           worldTex: gl.getUniformLocation(prog, 'u_worldTex'),
           screenSize: gl.getUniformLocation(prog, 'u_screenSize'),
           worldSize: gl.getUniformLocation(prog, 'u_worldSize'),
@@ -1269,10 +1375,7 @@
 
     _drawNaveFurniture(c) {
       // 1. Six Monumental 2.5D Cutaway Cathedral Colonnade Pillars
-      const pillars = [
-        [256, 114], [256, 206], [256, 296],
-        [384, 114], [384, 206], [384, 296]
-      ];
+      const { pillars, stands } = this.data.rooms.NAVE;
       for (const [px, py] of pillars) {
         this._drawCathedralPillar(c, L(px), L(py));
       }
@@ -1340,7 +1443,6 @@
       }
 
       // 4 Wrought-Iron Standing Cathedral Candelabras
-      const stands = [[276, 92], [364, 92], [276, 340], [364, 340]];
       for (const [sx, sy] of stands) {
         this._drawStandingCandelabra(c, L(sx), L(sy));
       }
@@ -1516,8 +1618,7 @@
     // =======================================================================
     // DYNAMIC WORLD DETAILS (Portrait Transformation, Hearth, Chests, Candles)
     // =======================================================================
-    _drawDynamicDetails(c, state, nowMs) {
-      const bell = state.bellCount > 0;
+    _drawDynamicDetails(c, state, nowMs, bell) {
       const unlocked = Array.isArray(state.unlockedIds) ? state.unlockedIds : [];
       const flickPhase = this.reduceFlashing ? 0 : Math.sin(nowMs * 0.014);
 
@@ -1532,7 +1633,7 @@
       fillPx(c, px + (pw >> 1) - 5, py + 28, 10, 14, '#c79e54');
 
       const fx = px + (pw >> 1) - 13, fy = py + 9;
-      if (state.portraitFaceless) {
+      if (state.portraitFaceless || bell) {
         // Uncanny swirling ash-gray faceless void!
         fillPx(c, fx, fy, 26, 21, '#686d7a');
         fillPx(c, fx + 3, fy + 3, 20, 15, '#4b4f59');
@@ -1661,70 +1762,8 @@
     // =======================================================================
     // SWORD OF CONVALLARIA-STYLE 3-HEAD-TALL 2.5D PIXEL CHARACTERS (~36x54 px)
     // =======================================================================
-    _getActorCostume(id) {
-      const CAST_SPECS = {
-        eiren: {
-          skin: '#dfd0c2', skinSh: '#b8a290',
-          hair: '#222631', hairHi: '#414a5e',
-          coat: '#262933', coatHi: '#383d4d', coatSh: '#15171f',
-          inner: '#6e2431', accent: '#d6a85c', scarf: '#505463',
-          boots: '#1b1719', kind: 'eiren'
-        },
-        soren: {
-          skin: '#d6c7ba', skinSh: '#ae9c8e',
-          hair: '#1b1d24', hairHi: '#343845',
-          coat: '#2b161d', coatHi: '#45222d', coatSh: '#170b0f',
-          inner: '#8c2633', accent: '#cfa65c',
-          boots: '#1a1416', kind: 'soren'
-        },
-        caelan: {
-          skin: '#d8beab', skinSh: '#ae917c',
-          hair: '#2d2624', hairHi: '#524642',
-          coat: '#434957', coatHi: '#687185', coatSh: '#242833',
-          inner: '#7d202e', accent: '#a82c3d',
-          boots: '#241e1c', kind: 'caelan'
-        },
-        mara: {
-          skin: '#e2cbb8', skinSh: '#ba9d88',
-          hair: '#3b2621', hairHi: '#63433a',
-          coat: '#4d403a', coatHi: '#66564e', coatSh: '#2e2522',
-          inner: '#dfd2c3', accent: '#b97b62',
-          boots: '#29201d', kind: 'mara'
-        },
-        ilyas: {
-          skin: '#d7c3b2', skinSh: '#b09884',
-          hair: '#757b8a', hairHi: '#aeb6c7',
-          coat: '#2b212e', coatHi: '#413245', coatSh: '#18121a',
-          inner: '#7a592d', accent: '#d4a859',
-          boots: '#1c171c', kind: 'ilyas'
-        },
-        aldric: {
-          skin: '#cfb49e', skinSh: '#a68b74',
-          hair: '#52565e', hairHi: '#838894',
-          coat: '#453e37', coatHi: '#5e554c', coatSh: '#292420',
-          inner: '#6b655e', accent: '#9ca3b0',
-          boots: '#36302b', kind: 'aldric'
-        },
-        vesper: {
-          skin: '#dfd3ca', skinSh: '#b8a89c',
-          hair: '#231f2b', hairHi: '#494159',
-          coat: '#242030', coatHi: '#39334d', coatSh: '#14111c',
-          inner: '#6e2537', accent: '#a899c4',
-          boots: '#1a1721', kind: 'vesper'
-        },
-        orin: {
-          skin: '#d9bea8', skinSh: '#b3957d',
-          hair: '#4a3728', hairHi: '#735741',
-          coat: '#3d352b', coatHi: '#574c3e', coatSh: '#241f19',
-          inner: '#7d5c34', accent: '#e0a54c',
-          boots: '#261e18', kind: 'orin'
-        }
-      };
-      return CAST_SPECS[id] || CAST_SPECS.eiren;
-    }
-
     _drawCharacterSprite(c, id, lx, ly, facing, isWalking, nowMs, bell) {
-      const p = this._getActorCostume(id);
+      const p = CAST_SPECS[id] || CAST_SPECS.eiren;
       const cx = L(lx);
       const cy = L(ly);
 
@@ -2055,9 +2094,9 @@
     // =======================================================================
     // MAIN FRAME RENDER PIPELINE
     // =======================================================================
-    render(state, nearestTarget, isWalking, nowMs, dtSec) {
+    render(state, nearestTarget, isWalking, nowMs, dtSec, tolling = false) {
       this.resize();
-      const bell = state.bellCount > 0;
+      const bell = tolling || state.bellCount > 0;
 
       // Smooth camera tracking Eiren
       const lerp = 1 - Math.exp(-8 * Math.min(dtSec, 0.05));
@@ -2071,29 +2110,6 @@
         shakeY = Math.cos(nowMs * 0.047) * this.shakeAmp * t;
       }
 
-      // 1. Compose 1920x1320 3x supersampled pixel-art world buffer
-      const wc = this.worldCtx;
-      wc.drawImage(this.staticCanvas, 0, 0);
-      this._drawDynamicDetails(wc, state, nowMs);
-
-      // Golden Gothic target aura & reticle (drawn around target)
-      if (nearestTarget) {
-        this._drawTargetReticle(wc, nearestTarget, nowMs);
-      }
-
-      // Y-sorted 2.5D actors (Eiren + 7 NPCs)
-      const actors = [
-        { id: 'eiren', x: state.player.x, y: state.player.y, facing: state.player.facing, walking: isWalking },
-        ...this.data.npcs.map((n) => ({ id: n.id, x: n.x, y: n.y, facing: n.facing, walking: false }))
-      ];
-      actors.sort((a, b) => a.y - b.y);
-      for (const a of actors) {
-        this._drawCharacterSprite(wc, a.id, a.x, a.y, a.facing, a.walking, nowMs, bell);
-      }
-
-      this._drawAshParticles(wc, dtSec, bell);
-
-      // 2. Present via HD-2D WebGL dynamic lighting shader OR crisp 2D fallback
       const baseScale = Math.min(this.canvas.width / LOGICAL_W, this.canvas.height / LOGICAL_H);
       const effScale = baseScale * this.zoom;
       // Keep the viewport inside the world so no black void shows beside the abbey
@@ -2103,6 +2119,26 @@
       const camX = clampAxis(this.cam.x, halfW, LOGICAL_W) + shakeX;
       const camY = clampAxis(this.cam.y, halfH, LOGICAL_H) + shakeY;
 
+      // Draw only the visible transparent layer. Snap the origin to the pixel grid.
+      const ox = Math.max(0, Math.floor(camX - halfW));
+      const oy = Math.max(0, Math.floor(camY - halfH));
+      const w = Math.min(LOGICAL_W, Math.ceil(2 * halfW) + 2);
+      const h = Math.min(LOGICAL_H, Math.ceil(2 * halfH) + 2);
+      const wc = this.worldCtx;
+      if (wc.canvas.width !== L(w)) wc.canvas.width = L(w);
+      if (wc.canvas.height !== L(h)) wc.canvas.height = L(h);
+      wc.setTransform(1, 0, 0, 1, -L(ox), -L(oy));
+      wc.clearRect(L(ox), L(oy), L(w), L(h));
+      this._drawDynamicDetails(wc, state, nowMs, bell);
+      if (nearestTarget) this._drawTargetReticle(wc, nearestTarget, nowMs);
+      Object.assign(this.hero, state.player, { walking: isWalking });
+      this.actors.sort((a, b) => a.y - b.y);
+      for (const a of this.actors) {
+        if (a.x < ox - 12 || a.x > ox + w + 12 || a.y < oy - 8 || a.y > oy + h + 24) continue;
+        this._drawCharacterSprite(wc, a.id, a.x, a.y, a.facing, a.walking, nowMs, bell);
+      }
+      this._drawAshParticles(wc, dtSec, bell);
+
       let usedWebGL = false;
       const sh = this._ensureWebGL();
       if (sh && sh.gl) {
@@ -2111,11 +2147,16 @@
         gl.viewport(0, 0, sh.canvas.width, sh.canvas.height);
         gl.useProgram(sh.program);
 
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, sh.tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.worldCanvas);
+        gl.activeTexture(gl.TEXTURE1);
+        if (sh.w !== w || sh.h !== h) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, L(w), L(h), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          sh.w = w;
+          sh.h = h;
+        }
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.worldCanvas);
         gl.uniform1i(u.worldTex, 0);
-
+        gl.uniform1i(u.actors, 1);
+        gl.uniform4f(u.view, ox, oy, w, h);
         gl.uniform2f(u.screenSize, sh.canvas.width, sh.canvas.height);
         gl.uniform2f(u.worldSize, LOGICAL_W, LOGICAL_H);
         gl.uniform2f(u.texelSize, 1.0 / BUF_W, 1.0 / BUF_H);
@@ -2157,8 +2198,7 @@
           [486, 326, 104, 0.62, 0.70, 0.90, 0.56]
         ];
 
-        const posRad = new Float32Array(16 * 4);
-        const colInt = new Float32Array(16 * 4);
+        const { posRad, colInt } = this;
         for (let i = 0; i < lights.length; i++) {
           posRad[i * 4] = lights[i][0];
           posRad[i * 4 + 1] = lights[i][1];
@@ -2190,7 +2230,8 @@
         ctx.translate(cw * 0.5, ch * 0.5);
         ctx.scale(effScale, effScale);
         ctx.translate(-camX, -camY);
-        ctx.drawImage(this.worldCanvas, 0, 0, BUF_W, BUF_H, 0, 0, LOGICAL_W, LOGICAL_H);
+        ctx.drawImage(this.staticCanvas, 0, 0, LOGICAL_W, LOGICAL_H);
+        ctx.drawImage(this.worldCanvas, ox, oy, w, h);
         ctx.restore();
 
         const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.25, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.72);
@@ -2200,8 +2241,8 @@
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      // 3. Razor-sharp Vietnamese screen-space room plates, NPC badges & [E] prompt
-      this._drawScreenOverlays(state, nearestTarget, camX, camY, effScale);
+      // 3. Razor-sharp Vietnamese screen-space interaction label
+      this._drawScreenOverlays(nearestTarget, camX, camY, effScale);
     }
 
     _worldToScreen(wx, wy, camX, camY, effScale) {
@@ -2211,84 +2252,30 @@
       };
     }
 
-    _drawScreenOverlays(state, nearestTarget, camX, camY, effScale) {
+    _drawScreenOverlays(nearestTarget, camX, camY, effScale) {
       const ctx = this.ctx;
       const dpr = this.dpr || 1;
-      const activeRoomId = state.player && state.player.roomId;
+
 
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // 1. Clean Vietnamese Room Header Plates (Segoe UI / Tahoma — zero broken Georgia diacritics!)
-      const roomFontPx = Math.max(10, Math.round(10.5 * dpr));
-      ctx.font = `600 ${roomFontPx}px ${UI_FONT}`;
-      for (const r of Object.values(this.data.rooms)) {
-        const pt = this._worldToScreen(r.x + r.w * 0.5, r.y + 5.5, camX, camY, effScale);
-        if (pt.x < -120 || pt.x > this.canvas.width + 120 || pt.y < -40 || pt.y > this.canvas.height + 40) continue;
-
-        const isCurrent = r.id === activeRoomId;
-        const text = r.shortLabel;
-        const tw = ctx.measureText(text).width;
-        const pw = tw + 16 * dpr;
-        const ph = 17 * dpr;
-        const px = pt.x - pw * 0.5;
-        const py = pt.y - ph * 0.5;
-
-        roundPill(ctx, px, py, pw, ph, 4 * dpr);
-        ctx.fillStyle = isCurrent ? 'rgba(14, 16, 24, 0.84)' : 'rgba(10, 12, 18, 0.62)';
-        ctx.fill();
-
-        ctx.strokeStyle = isCurrent ? 'rgba(214, 168, 92, 0.65)' : 'rgba(148, 158, 178, 0.22)';
-        ctx.lineWidth = Math.max(1, dpr * 0.9);
-        ctx.stroke();
-
-        ctx.fillStyle = isCurrent ? '#f0dfc0' : 'rgba(214, 204, 188, 0.68)';
-        ctx.fillText(text, pt.x, pt.y + 0.5 * dpr);
-      }
-
-      // 2. Quiet Gothic NPC Name Pills
-      const npcFontPx = Math.max(11, Math.round(11 * dpr));
-      ctx.font = `600 ${npcFontPx}px ${UI_FONT}`;
-      for (const npc of this.data.npcs) {
-        if (nearestTarget && nearestTarget.type === 'npc' && nearestTarget.target.id === npc.id) {
-          continue; // Upgraded to full [E] prompt below
-        }
-        const pt = this._worldToScreen(npc.x, npc.y - 22, camX, camY, effScale);
-        if (pt.x < -80 || pt.x > this.canvas.width + 80 || pt.y < -40 || pt.y > this.canvas.height + 40) continue;
-
-        const tw = ctx.measureText(npc.name).width;
-        const pw = tw + 14 * dpr;
-        const ph = 17 * dpr;
-        const px = pt.x - pw * 0.5;
-        const py = pt.y - ph * 0.5;
-
-        roundPill(ctx, px, py, pw, ph, 4 * dpr);
-        ctx.fillStyle = 'rgba(11, 13, 20, 0.78)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(200, 157, 84, 0.35)';
-        ctx.lineWidth = Math.max(1, dpr * 0.8);
-        ctx.stroke();
-
-        ctx.fillStyle = '#e5d8c3';
-        ctx.fillText(npc.name, pt.x, pt.y + 0.5 * dpr);
-      }
-
-      // 3. Interactive [E] Prompt Plaque above nearest target
+      this.targetBounds = null;
       if (nearestTarget) {
         const t = nearestTarget.target;
         const yOff = nearestTarget.type === 'npc' ? -27 : -22;
         const pt = this._worldToScreen(t.x, t.y + yOff, camX, camY, effScale);
 
-        const keyFontPx = Math.max(11, Math.round(11 * dpr));
+
         const labelFontPx = Math.max(12, Math.round(12.5 * dpr));
 
         ctx.font = `600 ${labelFontPx}px ${UI_FONT}`;
         const nameW = ctx.measureText(t.name).width;
-        const badgeW = 20 * dpr;
+
         const padX = 10 * dpr;
-        const gap = 8 * dpr;
-        const pw = padX * 2 + badgeW + gap + nameW;
+
+        const pw = padX * 2 + nameW;
         const ph = 26 * dpr;
         const px = Math.max(8 * dpr, Math.min(this.canvas.width - pw - 8 * dpr, pt.x - pw * 0.5));
         const py = Math.max(8 * dpr, pt.y - ph * 0.5);
@@ -2309,21 +2296,13 @@
         ctx.fillStyle = 'rgba(212, 168, 92, 0.45)';
         ctx.fillRect(px + 8 * dpr, py + ph - 2 * dpr, pw - 16 * dpr, Math.max(1, dpr));
 
-        // Golden [E] keycap badge
-        const bx = px + padX;
-        const by = py + (ph - 17 * dpr) * 0.5;
-        roundPill(ctx, bx, by, badgeW, 17 * dpr, 3 * dpr);
-        ctx.fillStyle = '#c89d54';
-        ctx.fill();
-        ctx.font = `700 ${keyFontPx}px ${UI_FONT}`;
-        ctx.fillStyle = '#120f14';
-        ctx.fillText('E', bx + badgeW * 0.5, by + 8.8 * dpr);
+        this.targetBounds = { x: px, y: py, w: pw, h: ph };
 
         // Crisp UTF-8 Vietnamese target name
         ctx.textAlign = 'left';
         ctx.font = `600 ${labelFontPx}px ${UI_FONT}`;
         ctx.fillStyle = '#f6ead3';
-        ctx.fillText(t.name, bx + badgeW + gap, py + ph * 0.5 + 0.5 * dpr);
+        ctx.fillText(t.name, px + padX, py + ph * 0.5 + 0.5 * dpr);
       }
 
       ctx.restore();
@@ -2338,6 +2317,7 @@
     isPointInDoorway,
     canMoveTo,
     findNearestTarget,
+    restorePosition,
     AbbeyRenderer
   };
 

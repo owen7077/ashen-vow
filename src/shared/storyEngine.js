@@ -28,6 +28,7 @@ class StoryEngine {
       portraitFaceless: false,
       chapterCompleted: false,
       playTimeSec: 0,
+      puzzleAttempts: {},
       flags: {
         woke_up: false
       },
@@ -45,14 +46,7 @@ class StoryEngine {
       inspected: [],    // Array of interactable IDs examined
       talkedTo: [],     // Array of NPC IDs spoken with
       unlockedIds: [],  // Unlocked chests/doors/drawers
-      journalEntries: [
-        {
-          id: 'intro_wrist',
-          title: 'Dòng chữ khắc tro trên cổ tay',
-          category: 'memory',
-          text: '“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.” Mực tro bám sâu vào da, không thể rửa trôi.'
-        }
-      ],
+      journalEntries: [],
       choicesMade: [],  // { id, label, summary, chapter }
       npcKnowledge: {   // Tracks what each NPC actually knows (NPCs only react to known facts)
         mara: [],
@@ -79,6 +73,15 @@ class StoryEngine {
     if (!snap || typeof snap !== 'object' || !snap.player) {
       return false;
     }
+    const lists = ['clues','items','inspected','talkedTo','unlockedIds','journalEntries','choicesMade'];
+    if (lists.some(key => key in snap && !Array.isArray(snap[key]))) return false;
+    if (snap.journalEntries?.some(entry => typeof entry?.id !== 'string')) return false;
+    if (snap.puzzleAttempts !== undefined &&
+        (snap.puzzleAttempts === null || typeof snap.puzzleAttempts !== 'object' ||
+         Array.isArray(snap.puzzleAttempts) ||
+         Object.values(snap.puzzleAttempts).some(attempt =>
+           !attempt || typeof attempt !== 'object' ||
+           !Number.isFinite(attempt.misses) || !Number.isFinite(attempt.until)))) return false;
     const base = this.reset();
     this.state = {
       ...base,
@@ -100,6 +103,18 @@ class StoryEngine {
         ...(snap.npcKnowledge || {})
       }
     };
+    // v0.1 recorded the opening twice and left a handed-over page in the bag.
+    if (this.hasClue('wrist_thirteen')) {
+      this.state.journalEntries = this.state.journalEntries.filter(entry => entry.id !== 'intro_wrist');
+    }
+    if (['ilyas', 'soren'].includes(this.state.flags.page_holder)) {
+      this.state.items = this.state.items.filter(id => id !== 'torn_sacrifice_page');
+    }
+    // Refresh old journal wording without losing the order of discoveries.
+    for (const entry of this.state.journalEntries) {
+      const clue = this.data.clues[entry.id.replace(/^clue_/, '')];
+      if (clue) Object.assign(entry, { title: clue.title, text: clue.text });
+    }
     return true;
   }
 
@@ -137,7 +152,7 @@ class StoryEngine {
     this.addJournalEntry({
       id: `clue_${clueId}`,
       title: def.title,
-      category: 'clue',
+      category: clueId === 'wrist_thirteen' ? 'memory' : 'clue',
       text: def.text
     });
     return true;
@@ -256,6 +271,9 @@ class StoryEngine {
         }
       }
     }
+    if (effects.removeItems) {
+      this.state.items = this.state.items.filter(id => !effects.removeItems.includes(id));
+    }
     if (effects.trust) {
       for (const [npcId, delta] of Object.entries(effects.trust)) {
         this.adjustTrust(npcId, delta);
@@ -301,6 +319,10 @@ class StoryEngine {
       !this.hasFlag('bell1_tolled') &&
       this.hasClue('warm_bed') &&
       this.hasClue('twelve_names_ledger') &&
+      this.isUnlocked('ritual_chest') &&
+      this.hasFlag('mara_choice_done') &&
+      this.hasClue('thirteen_doses') &&
+      this.hasClue('liora_mirror_echo') &&
       this.hasFlag('page_choice_made')
     );
   }
@@ -308,13 +330,19 @@ class StoryEngine {
   /**
    * Evaluates a puzzle attempt (e.g., Library Ritual Chest).
    */
-  attemptPuzzle(puzzleId, answer) {
+  attemptPuzzle(puzzleId, answer, now = Date.now()) {
     const puzzle = this.data.puzzles && this.data.puzzles[puzzleId];
     if (!puzzle) return { ok: false, message: 'Không tìm thấy cơ chế này.' };
     if (this.isUnlocked(puzzleId)) {
       return { ok: true, alreadySolved: true, message: puzzle.alreadySolvedText };
     }
 
+    if (!this.checkCondition(puzzle.requires)) return { ok: false, message: puzzle.lockedText };
+    const attempts = this.state.puzzleAttempts;
+    const attempt = attempts[puzzleId] || { misses: 0, until: 0 };
+    if (now < attempt.until) {
+      return { ok: false, message: `Cơ cấu đang kẹt trong tro. Còn ${Math.ceil((attempt.until - now) / 1000)} giây.` };
+    }
     const normalized = Array.isArray(answer)
       ? answer.map((v) => String(v).trim().toUpperCase()).join('-')
       : String(answer || '').trim().toUpperCase();
@@ -323,6 +351,7 @@ class StoryEngine {
       : String(puzzle.solution || '').trim().toUpperCase();
 
     if (normalized === expected) {
+      delete attempts[puzzleId];
       this.unlock(puzzleId);
       const notifications = this.applyEffects(puzzle.onSolve);
       return {
@@ -333,41 +362,29 @@ class StoryEngine {
       };
     }
 
-    return {
-      ok: false,
-      message: puzzle.failText
-    };
+    attempt.misses++;
+    attempts[puzzleId] = attempt;
+    if (attempt.misses >= 3) {
+      attempt.misses = 0;
+      attempt.until = now + 12000;
+      return { ok: false, message: 'Tro bít kín những rãnh khắc. Cơ cấu bị kẹt trong 12 giây.' };
+    }
+    return { ok: false, message: puzzle.failText };
   }
 
-  /**
-   * Computes current objective hint (gentle atmospheric nudge, never spoils puzzles).
-   */
+  // A private reflection on the journal page, never a waypoint on the map.
   getCurrentObjective() {
-    if (this.state.chapterCompleted) {
-      return 'Chương I đã khép lại. Bạn có thể tiếp tục quan sát tu viện hoặc trở về menu chính.';
-    }
-    if (this.hasFlag('bell1_tolled')) {
-      return 'Tiếng chuông thứ nhất đã ngân. Hãy kiểm tra bức chân dung ở phía bắc Đại Sảnh và nói chuyện với mọi người.';
-    }
-    if (this.isClimaxReady()) {
-      return 'Một hồi rung trầm đang dội lên từ dưới sàn Đại Sảnh Nến. Hãy quay lại Đại Sảnh.';
-    }
-    if (!this.hasClue('warm_bed') && !this.hasClue('twelve_names_ledger')) {
-      return 'Khám phá tu viện Avelorn. Tìm hiểu vì sao mọi lối thoát đều bị phong ấn và ai đang ở đây cùng bạn.';
-    }
-    if (!this.hasClue('warm_bed')) {
-      return 'Kiểm tra các phòng ngủ dọc Hành Lang Tây — dường như có một căn phòng không ghi tên.';
-    }
-    if (!this.hasClue('twelve_names_ledger')) {
-      return 'Tìm sổ đăng ký cư dân trong Thư Viện Cổ để đối chiếu số người bên trong tu viện.';
-    }
-    if (!this.isUnlocked('ritual_chest')) {
-      return 'Chiếc rương hồ sơ niêm phong trong Thư Viện Cổ có thể giải thích vì sao tên bạn không có trong sổ. Hãy đối chiếu các con số trong Nhật ký.';
-    }
-    if (!this.hasFlag('page_choice_made')) {
-      return 'Quyết định sẽ làm gì với mảnh trang sổ bị xé — giữ kín, trao cho Ilyas, hay đối chất với Soren.';
-    }
-    return 'Quay lại Đại Sảnh Nến.';
+    if (this.state.chapterCompleted) return 'Còn mười hai tiếng nữa.';
+    if (this.hasFlag('bell1_tolled')) return 'Trên bức tường phía bắc, đôi mắt ấy đã thôi dõi theo tôi.';
+    if (this.hasFlag('page_for_soren')) return 'Tôi còn nợ Soren một câu hỏi. Trang sổ vẫn ở trong tay tôi.';
+    if (this.hasFlag('page_for_ilyas')) return 'Tôi đã định trao trang giấy này cho Ilyas.';
+    if (this.isClimaxReady()) return 'Từ Đại Sảnh Nến, một tiếng rung chạy dọc sàn đá.';
+    if (!this.hasClue('warm_bed')) return 'Tôi cứ ngỡ đã nghe tiếng trở mình ở phòng bên.';
+    if (!this.hasClue('liora_mirror_echo')) return 'Từ lúc chạm vào gối, tôi cứ thấy bóng ai sau vai mình trong gương.';
+    if (!this.hasFlag('mara_choice_done')) return 'Mara có nhớ mình pha thuốc cho những ai không?';
+    if (!this.isUnlocked('ash_rite') && !this.isUnlocked('ritual_chest')) return 'Sợi len còn vương sáp. Đâu đó có tiếng hát cầu hồn.';
+    if (!this.isUnlocked('ritual_chest')) return 'Một mùa đông dài, một giấc ngủ sâu. Và một cái tên bị bỏ quên.';
+    return 'Trang giấy nằm trong rương. Tôi phải quyết định.';
   }
 
   /**
