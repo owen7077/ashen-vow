@@ -152,6 +152,8 @@ function run() {
   assert.ok(!engine2.hasItem('torn_sacrifice_page'));
   assert.ok(!engine2.state.journalEntries.some(entry => entry.id === 'intro_wrist'));
   assert.ok(!engine2.loadSnapshot({ ...snap, journalEntries: [null] }));
+  assert.ok(!engine2.loadSnapshot({ ...snap, puzzleAttempts: null }));
+  assert.ok(!engine2.loadSnapshot({ ...snap, puzzleAttempts: { ritual_chest: null } }));
   assert.ok(engine2.state.chapterCompleted);
 
   console.log('[PASS] storyEngine.test.js (all Chapter I branches, puzzles, NPC knowledge, climax & roundtrip)');

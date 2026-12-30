@@ -55,6 +55,12 @@ function run() {
     assert.strictEqual(safe.roomId, roomId);
   }
   assert.notStrictEqual(findNearestTarget(CHAPTER_1_DATA, 211, 158)?.target.id, 'nave_hearth');
+  const boundary = {
+    rooms: { left: { id: 'left', x: 0, y: 0, w: 20, h: 30 },
+      right: { id: 'right', x: 20, y: 0, w: 20, h: 30 } },
+    npcs: [{ id: 'visitor', roomId: 'right', x: 22, y: 15 }], interactables: []
+  };
+  assert.strictEqual(findNearestTarget(boundary, 20, 15)?.target.id, 'visitor');
 
   console.log(`[PASS] abbeyCollision.test.js (${doorwayChecks.length} doorways & ${allTargets.length} targets verified reachable)`);
 }

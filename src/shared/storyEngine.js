@@ -76,6 +76,12 @@ class StoryEngine {
     const lists = ['clues','items','inspected','talkedTo','unlockedIds','journalEntries','choicesMade'];
     if (lists.some(key => key in snap && !Array.isArray(snap[key]))) return false;
     if (snap.journalEntries?.some(entry => typeof entry?.id !== 'string')) return false;
+    if (snap.puzzleAttempts !== undefined &&
+        (snap.puzzleAttempts === null || typeof snap.puzzleAttempts !== 'object' ||
+         Array.isArray(snap.puzzleAttempts) ||
+         Object.values(snap.puzzleAttempts).some(attempt =>
+           !attempt || typeof attempt !== 'object' ||
+           !Number.isFinite(attempt.misses) || !Number.isFinite(attempt.until)))) return false;
     const base = this.reset();
     this.state = {
       ...base,

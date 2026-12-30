@@ -89,13 +89,14 @@
   }
 
   function findNearestTarget(chapterData, px, py) {
-    const room = findRoomAt(chapterData.rooms, px, py);
-    if (!room) return null;
+    const rooms = Object.values(chapterData.rooms).filter(r =>
+      px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+    if (!rooms.length) return null;
     let best = null;
     let bestDist = INTERACT_RANGE;
 
     for (const npc of chapterData.npcs) {
-      if (npc.roomId !== room.id) continue;
+      if (!rooms.some(r => r.id === npc.roomId)) continue;
       const dist = Math.hypot(npc.x - px, npc.y - py);
       if (dist < bestDist) {
         bestDist = dist;
@@ -103,7 +104,7 @@
       }
     }
     for (const obj of chapterData.interactables) {
-      if (obj.roomId !== room.id) continue;
+      if (!rooms.some(r => r.id === obj.roomId)) continue;
       const dist = Math.hypot(obj.x - px, obj.y - py);
       if (dist < bestDist) {
         bestDist = dist;

@@ -101,6 +101,10 @@
       }
     }
 
+    setBellState(bell) {
+      this.setScene(this.room, bell);
+    }
+
     _tone(hz, duration, vol, type, dest, offset = 0) {
       if (!this.ctx) return;
       const t0 = this.ctx.currentTime + offset;
