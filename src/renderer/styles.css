@@ -1,8 +1,23 @@
+@font-face {
+  font-family: Cinzel;
+  src: url('assets/fonts/Cinzel.ttf');
+  font-weight: 500;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url('assets/fonts/CormorantGaramond.ttf');
+  font-weight: 700;
+}
+@font-face {
+  font-family: Literata;
+  src: url('assets/fonts/Literata.ttf');
+}
+
 :root {
   --bg-void: #090b10;
-  --bg-panel: rgba(15, 16, 23, 0.96);
-  --bg-panel-soft: rgba(24, 26, 36, 0.88);
-  --border-ash: rgba(148, 163, 184, 0.25);
+  --bg-panel: radial-gradient(ellipse at top, #2c2321f7, #121316fa 65%), #111216;
+  --bg-panel-soft: #181618;
+  --border-ash: #c099644d;
   --border-gold: rgba(205, 162, 88, 0.68);
   --border-gold-soft: rgba(205, 162, 88, 0.32);
   --text-main: #eae3d8;
@@ -12,10 +27,10 @@
   --accent-wine: #8c2636;
   --accent-wine-bright: #ba394e;
 
-  /* 100% Vietnamese-complete Windows-native font stacks */
-  --font-serif: 'Palatino Linotype', 'Book Antiqua', 'Segoe UI', serif;
-  --font-sans: 'Segoe UI', Tahoma, system-ui, sans-serif;
-  --dialogue-font-size: 16px;
+  /* Locally bundled faces with Vietnamese diacritics. */
+  --font-serif: Literata, Georgia, serif;
+  --display: Cormorant, Georgia, serif;
+  --dialogue-font-size: 17px;
 
   /* Skeuomorphic Funeral Ledger palette */
   --leather-dark: #1b1412;
@@ -48,7 +63,7 @@ html, body {
   overflow: hidden;
   background: var(--bg-void);
   color: var(--text-main);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -78,151 +93,106 @@ button, input, select, textarea {
 }
 
 /* ================= MAIN MENU ================= */
-#menuBgCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.menu-vignette {
-  position: absolute;
-  inset: 0;
+#menuScreen {
   background:
-    radial-gradient(circle at 62% 38%, transparent 12%, rgba(7, 8, 13, 0.8) 84%),
-    linear-gradient(90deg, rgba(7, 8, 13, 0.86) 0%, rgba(7, 8, 13, 0.35) 55%, transparent 100%);
+    linear-gradient(90deg, #080a0ee8, #090c118c 31%, transparent 62%),
+    linear-gradient(0deg, #08090ec7, transparent 22%),
+    url('assets/avelorn.webp') center / cover;
+}
+#menuScreen::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border: 1px solid #d7b77745;
+  outline: 1px solid #d7b77720;
+  outline-offset: 4px;
   pointer-events: none;
 }
-
 .menu-content {
-  position: relative;
-  z-index: 2;
   height: 100%;
+  width: 45vw;
+  margin-left: 3vw;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 8vw 64px;
-  max-width: 760px;
+  align-items: center;
+  text-align: center;
+  color: #e5c28a;
 }
-
-.menu-crest-wrap {
-  width: 86px;
-  height: 86px;
-  margin-bottom: 14px;
-  padding: 5px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(36, 26, 24, 0.9) 0%, rgba(11, 12, 18, 0.94) 75%);
-  border: 1px solid rgba(208, 165, 92, 0.55);
-  box-shadow:
-    0 0 0 3px rgba(12, 13, 19, 0.75),
-    0 0 0 4px rgba(208, 165, 92, 0.22),
-    0 10px 28px rgba(0, 0, 0, 0.75);
+.menu-ornament, .menu-subtitle {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  gap: 14px;
 }
-
-.menu-crest-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 50%;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+.menu-ornament svg { height: min(11vh, 105px); }
+.menu-ornament::before, .menu-ornament::after, .menu-subtitle::before, .menu-subtitle::after {
+  content: '';
+  width: 5vw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e1bc75b3);
 }
-
-.menu-eyebrow {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  color: var(--accent-gold);
-  margin-bottom: 8px;
-  opacity: 0.92;
-}
-
+.menu-ornament::after, .menu-subtitle::after { transform: rotate(180deg); }
 .menu-title {
-  font-family: var(--font-serif);
-  font-size: clamp(34px, 4.4vw, 54px);
-  white-space: nowrap;
-  font-weight: 400;
-  letter-spacing: 0.07em;
-  line-height: 1.2;
-  margin: 0;
-  color: #f5efe7;
-  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.88);
+  margin: 1.5vh 0 1vh;
+  font: 500 min(6.45vw, 10vh)/1.12 Cinzel, serif;
+  text-transform: uppercase;
+  letter-spacing: .012em;
+  color: #f7eddb;
+  text-shadow: 0 4px 25px #000;
 }
-
+.menu-title span {
+  display: block;
+  font-size: .34em;
+  letter-spacing: .43em;
+  text-indent: .43em;
+}
 .menu-subtitle {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.10em;
-  line-height: 1.6;
-  color: #cc9891;
-  margin-top: 6px;
+  font: 700 min(2.1vw, 3.4vh)/1.4 var(--display);
+  text-transform: uppercase;
+  letter-spacing: .21em;
 }
-
-.menu-quote {
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--text-muted);
-  margin: 18px 0 28px;
-  font-size: 15.5px;
-  line-height: 1.72;
-  letter-spacing: 0.02em;
-  border-left: 2px solid var(--accent-wine);
-  padding-left: 14px;
-}
-
 .menu-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  max-width: 310px;
+  display: grid;
+  width: min(320px, 29vw);
+  margin-top: 5vh;
+  gap: .65vh;
 }
-
 .menu-btn {
   position: relative;
-  background: rgba(16, 18, 26, 0.82);
-  color: var(--text-main);
-  border: 1px solid var(--border-ash);
-  box-shadow: inset 0 0 0 1px rgba(255, 245, 225, 0.03);
-  padding: 11px 18px;
-  font-size: 15px;
-  line-height: 1.5;
-  text-align: left;
-  letter-spacing: 0.04em;
+  padding: .8vh 16px;
+  background: linear-gradient(90deg, transparent, #09090888, transparent);
+  border: 1px solid transparent;
+  font: 700 clamp(20px, 2.8vh, 29px)/1.25 var(--display);
+  color: #d6c9b4;
+  letter-spacing: .035em;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, color 0.18s ease;
+  transition: color .18s, letter-spacing .18s;
 }
-
-.menu-btn:hover {
-  background: rgba(40, 24, 31, 0.94);
-  border-color: var(--border-gold);
-  color: #fff6e6;
-  transform: translateX(4px);
+.menu-btn.primary:first-child, .menu-btn.hidden + .primary, .menu-btn:hover, .menu-btn:focus-visible {
+  color: #ffe6b3;
+  border-image: linear-gradient(90deg, transparent, #e5b570, transparent) 1;
+  background: linear-gradient(90deg, transparent, #5d1c24ba, transparent);
 }
-
-.menu-btn.primary {
-  border-color: rgba(208, 165, 92, 0.58);
-  background: linear-gradient(90deg, rgba(48, 22, 30, 0.9) 0%, rgba(22, 18, 26, 0.88) 100%);
-}
-
-.menu-btn.subtle {
-  opacity: 0.78;
-}
-
-.menu-footer {
+.menu-btn::before, .menu-btn::after {
+  content: '✦';
   position: absolute;
-  bottom: 22px;
-  left: 8vw;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #e3bb77;
+  font-size: 15px;
+  opacity: 0;
+}
+.menu-btn::before { left: 8%; }
+.menu-btn::after { right: 8%; }
+.menu-btn:is(:hover,:focus-visible)::before, .menu-btn:is(:hover,:focus-visible)::after { opacity: 1; }
+.menu-btn:hover { letter-spacing: .07em; }
+.menu-footer {
+  margin-top: 5vh;
   font-size: 12px;
-  line-height: 1.6;
-  color: rgba(186, 180, 172, 0.62);
-  letter-spacing: 0.04em;
+  letter-spacing: .13em;
+  color: #c8bca7;
+  text-transform: uppercase;
 }
 
 /* ================= GAMEPLAY HUD ================= */
@@ -264,7 +234,7 @@ button, input, select, textarea {
 
 .hud-room {
   font-family: var(--font-serif);
-  font-size: 18.5px;
+  font-size: 23px;
   letter-spacing: 0.03em;
   line-height: 1.45;
   margin-top: 1px;
@@ -332,45 +302,9 @@ button, input, select, textarea {
   transform: translateY(-1px);
 }
 
-.hud-bottom {
-  position: fixed;
-  bottom: 14px;
-  left: 20px;
-  right: 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 20px;
-  pointer-events: none;
-  z-index: 10;
-}
-
-.hud-objective {
-  background: rgba(10, 12, 18, 0.82);
-  border: 1px solid rgba(205, 162, 88, 0.24);
-  border-left: 2px solid rgba(205, 162, 88, 0.6);
-  padding: 8px 14px;
-  font-size: 13.5px;
-  color: #dfd7cb;
-  max-width: 600px;
-  line-height: 1.65;
-  letter-spacing: 0.02em;
-}
-
-.hud-controls {
-  font-size: 11.5px;
-  line-height: 1.5;
-  letter-spacing: 0.03em;
-  color: rgba(196, 190, 180, 0.72);
-  background: rgba(10, 12, 18, 0.74);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  padding: 6px 11px;
-  white-space: nowrap;
-}
-
 .world-subtitle {
   position: fixed;
-  bottom: 68px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(9, 11, 16, 0.9);
@@ -397,7 +331,7 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 20;
+  z-index: 55;
   pointer-events: none;
 }
 
@@ -422,6 +356,7 @@ button, input, select, textarea {
 
 /* ================= EVENT CG SHOWCASE CARD & GOTHIC DIALOGUE OVERLAY ================= */
 .dialogue-overlay {
+  outline: none;
   position: fixed;
   inset: 0;
   display: flex;
@@ -454,7 +389,7 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: min(560px, 88vw);
+  max-width: min(725px, 88vw);
   cursor: zoom-in;
   flex-shrink: 1;
   min-height: 0;
@@ -504,8 +439,8 @@ button, input, select, textarea {
 .event-cg-viewport {
   position: relative;
   aspect-ratio: 16 / 9;
-  height: clamp(165px, 34vh, 295px);
-  max-width: min(530px, 84vw);
+  height: min(46vh, 378px);
+  max-width: min(680px, 84vw);
   background: #08090e;
   border: 1px solid rgba(205, 162, 88, 0.36);
   overflow: hidden;
@@ -569,8 +504,8 @@ button, input, select, textarea {
 /* Gothic Double-Line Dialogue Box */
 .dialogue-box {
   position: relative;
-  width: min(890px, 96vw);
-  background: linear-gradient(180deg, rgba(18, 19, 28, 0.97) 0%, rgba(12, 13, 20, 0.98) 100%);
+  width: min(980px, 94vw);
+  background: var(--bg-panel);
   border: 1px solid var(--border-gold);
   box-shadow:
     inset 0 0 0 3px rgba(10, 11, 16, 0.95),
@@ -598,9 +533,9 @@ button, input, select, textarea {
 .dlg-corner.br { bottom: 5px; right: 5px; border-width: 0 1.5px 1.5px 0; }
 
 .dialogue-portrait-wrap {
-  flex: 0 0 104px;
-  width: 104px;
-  height: 104px;
+  --portrait-size: clamp(124px, 18vh, 170px);
+  flex: 0 0 var(--portrait-size);
+  height: var(--portrait-size);
   padding: 3px;
   background: linear-gradient(145deg, rgba(216, 172, 98, 0.32), rgba(32, 28, 36, 0.8));
   border: 1px solid rgba(205, 162, 88, 0.58);
@@ -610,11 +545,17 @@ button, input, select, textarea {
 .dialogue-portrait {
   width: 100%;
   height: 100%;
-  background: #090b11;
+  background: #090b11 url('assets/portraits.webp') 0 0 / 400% 400%;
+  box-shadow: inset 0 0 14px #0008;
   border: 1px solid rgba(148, 163, 184, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.dialogue-portrait.after-bell {
+  background-image: url('assets/bell-portraits.webp');
+  background-size: 300% 200%;
 }
 
 .dialogue-body {
@@ -642,7 +583,7 @@ button, input, select, textarea {
 
 .dialogue-speaker {
   font-family: var(--font-serif);
-  font-size: 19.5px;
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.4;
@@ -846,7 +787,7 @@ button, input, select, textarea {
 .modal-header h2 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.45;
@@ -1016,14 +957,6 @@ button, input, select, textarea {
   color: var(--ink-deep);
 }
 
-.ledger-book-sub {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-
 .ledger-wax-divider {
   display: flex;
   align-items: center;
@@ -1110,7 +1043,7 @@ button, input, select, textarea {
 }
 
 .tab-badge {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: 11px;
   font-weight: 700;
   padding: 1px 7px;
@@ -1634,7 +1567,7 @@ button, input, select, textarea {
 
 .drum-ghost {
   font-family: var(--font-serif);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.1;
   letter-spacing: 0.06em;
   color: rgba(42, 26, 10, 0.55);
@@ -1643,7 +1576,7 @@ button, input, select, textarea {
 
 .drum-value {
   font-family: var(--font-serif);
-  font-size: 23px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.08em;
@@ -1750,7 +1683,7 @@ button, input, select, textarea {
 }
 
 .action-btn {
-  background: #1b1e2a;
+  background: #191719;
   color: var(--text-main);
   border: 1px solid var(--border-ash);
   padding: 8px 16px;
@@ -1820,4 +1753,36 @@ button, input, select, textarea {
   overflow-y: auto;
   font-size: 14.5px;
   line-height: 1.7;
+}
+
+.modal-header h2, .epilogue-title, .dialogue-speaker, .hud-room, .ledger-section-title,
+.ledger-book-title, .save-slot-title, .action-btn {
+  font-family: var(--display);
+  font-weight: 700;
+}
+.modal-header {
+  background: linear-gradient(90deg, #6e1d2a42, transparent);
+  border-bottom-color: var(--border-gold-soft);
+  margin: 5px 5px 0;
+}
+.modal-header h2::before { content: '✧'; margin-right: 10px; font-size: 18px; }
+.action-btn { font-size: 18px; padding: 6px 16px; }
+.save-slot-title { font-size: 21px; }
+input { accent-color: var(--accent-gold); }
+input[type=checkbox] { width: 17px; height: 17px; }
+button:focus-visible, .brass-drum:focus-visible { outline: 2px solid #e9bc73; outline-offset: 2px; }
+.dialogue-overlay:has(.choice-btn) .event-cg-viewport { height: min(32vh, 285px); }
+#gameScreen:has(.dialogue-overlay:not(.hidden)) :is(.hud-top,.world-subtitle,.toast-stack) { visibility: hidden; }
+.ledger-page-left { overflow: auto; }
+@media (max-height: 720px) {
+  .dialogue-overlay { padding: 10px 16px; gap: 6px; }
+  .dialogue-box { padding: 12px 18px; }
+  .dialogue-text { margin: 5px 0; }
+  .choice-btn { padding: 6px 12px; }
+  .ledger-wax-divider { margin: 6px 0; }
+  .ledger-tabs .tab-btn { padding-block: 6px; }
+  .ledger-tabs { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

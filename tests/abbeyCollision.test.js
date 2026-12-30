@@ -2,7 +2,7 @@
 
 const assert = require('assert');
 const { CHAPTER_1_DATA } = require('../src/shared/chapter1Data');
-const { canMoveTo, findRoomAt, INTERACT_RANGE } = require('../src/renderer/abbeyMap');
+const { canMoveTo, findRoomAt, findNearestTarget, restorePosition } = require('../src/renderer/abbeyMap');
 
 function run() {
   const rooms = CHAPTER_1_DATA.rooms;
@@ -30,25 +30,31 @@ function run() {
     assert.strictEqual(canMoveTo(rooms, x, y), true, `Doorway must be passable: ${label}`);
   }
 
-  // 4. Every NPC & interactable is reachable within INTERACT_RANGE from at least one walkable tile in its room
-  const allTargets = [
-    ...CHAPTER_1_DATA.npcs.map((n) => ({ kind: 'NPC', ...n })),
-    ...CHAPTER_1_DATA.interactables.map((o) => ({ kind: 'OBJ', ...o }))
-  ];
-
-  for (const t of allTargets) {
-    const r = rooms[t.roomId];
-    assert.ok(r, `Room ${t.roomId} must exist for ${t.id}`);
-    let reachable = false;
-    for (let x = r.x + 8; x <= r.x + r.w - 8 && !reachable; x += 4) {
-      for (let y = r.y + 14; y <= r.y + r.h - 8 && !reachable; y += 4) {
-        if (canMoveTo(rooms, x, y) && Math.hypot(t.x - x, t.y - y) < INTERACT_RANGE) {
-          reachable = true;
-        }
-      }
+  // Flood from spawn. A walkable tile in a disconnected pocket does not count.
+  const allTargets = [...CHAPTER_1_DATA.npcs, ...CHAPTER_1_DATA.interactables];
+  const reached = new Set();
+  const queue = [[start.x, start.y]];
+  const seen = new Set();
+  for (const [x, y] of queue) {
+    const target = findNearestTarget(CHAPTER_1_DATA, x, y);
+    if (target) reached.add(target.target.id);
+    for (const [nx, ny] of [[x-2,y], [x+2,y], [x,y-2], [x,y+2]]) {
+      const key = ny * CHAPTER_1_DATA.worldWidth + nx;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (canMoveTo(rooms, nx, ny)) queue.push([nx, ny]);
     }
-    assert.strictEqual(reachable, true, `${t.kind} ${t.id} (${t.x},${t.y}) must be reachable in ${t.roomId}`);
   }
+  for (const t of allTargets) assert.ok(reached.has(t.id), t.id);
+  for (const t of CHAPTER_1_DATA.npcs) assert.ok(!canMoveTo(rooms, t.x, t.y), t.id);
+  for (const [x,y] of [[60,235], [70,332], [574,76], [56,128], [556,246], [242,158], [480,285]]) {
+    assert.ok(!canMoveTo(rooms, x, y));
+    const roomId = findRoomAt(rooms, x, y).id;
+    const safe = restorePosition(CHAPTER_1_DATA, { x, y, roomId });
+    assert.ok(canMoveTo(rooms, safe.x, safe.y));
+    assert.strictEqual(safe.roomId, roomId);
+  }
+  assert.notStrictEqual(findNearestTarget(CHAPTER_1_DATA, 211, 158)?.target.id, 'nave_hearth');
 
   console.log(`[PASS] abbeyCollision.test.js (${doorwayChecks.length} doorways & ${allTargets.length} targets verified reachable)`);
 }

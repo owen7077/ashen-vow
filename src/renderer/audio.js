@@ -1,19 +1,15 @@
 (function () {
   'use strict';
 
-  /**
-   * 100% Offline Procedural Dark-Fantasy Web Audio Synthesizer.
-   * Generates bronze abbey bell harmonics, wind/rain filtered noise, dark ambient drone,
-   * wooden/stone footsteps, parchment rustle, and eerie whisper chimes — zero external audio files.
-   */
   class AshenAudio {
     constructor() {
       this.ctx = null;
       this.masterGain = null;
       this.ambientGain = null;
       this.sfxGain = null;
-      this.windNode = null;
-      this.droneInterval = null;
+      this.layers = {};
+      this.steps = [];
+      this.room = null;
       this.stepCount = 0;
       this.bellTolled = false;
 
@@ -42,8 +38,9 @@
       this.masterGain.connect(this.ctx.destination);
       this._applyVolumes();
 
-      this._startWindBed();
-      this._startDarkDrone();
+      for (const name of ['abbey', 'choir', 'fire', 'step1', 'step2', 'step3']) {
+        this._loadSample(name);
+      }
     }
 
     setVolumes({ masterVolume, ambientVolume, sfxVolume }) {
@@ -61,51 +58,47 @@
       this.sfxGain.gain.setTargetAtTime(this.volumes.sfx, now, 0.05);
     }
 
-    setBellState(tolled) {
-      this.bellTolled = Boolean(tolled);
-    }
-
-    _startWindBed() {
-      if (!this.ctx || this.windNode) return;
-      const len = this.ctx.sampleRate * 3;
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        last = (last + 0.02 * white) / 1.02;
-        data[i] = last * 2.4;
-      }
-
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 320;
-      filter.Q.value = 1.6;
-
-      const gain = this.ctx.createGain();
-      gain.gain.value = 0.06;
-
-      src.connect(filter).connect(gain).connect(this.ambientGain);
-      src.start();
-      this.windNode = { src, filter, gain };
-    }
-
-    _startDarkDrone() {
-      if (this.droneInterval) return;
-      const playNote = () => {
-        if (!this.ctx || this.ctx.state !== 'running') return;
-        const base = this.bellTolled ? 55.0 : 65.41; // A1 (colder) vs C2
-        const ratios = [1, 1.189, 1.498, 0.891];
-        const freq = base * ratios[this.stepCount++ % ratios.length];
-        this._tone(freq, 7.2, 0.05, 'sine', this.ambientGain, 0);
-        this._tone(freq * 1.5, 5.4, 0.022, 'triangle', this.ambientGain, 0.8);
+    _loadSample(name) {
+      // XHR supports packaged file:// assets in the sandboxed renderer.
+      const request = new XMLHttpRequest();
+      request.open('GET', 'assets/' + name + '.ogg');
+      request.responseType = 'arraybuffer';
+      request.onload = async () => {
+        try {
+          const buffer = await this.ctx.decodeAudioData(request.response);
+          if (name.startsWith('step')) {
+            this.steps.push(buffer);
+            return;
+          }
+          const source = this.ctx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0;
+          source.connect(gain).connect(this.ambientGain);
+          source.start();
+          this.layers[name] = gain;
+          this.setScene(this.room, this.bellTolled);
+        } catch (error) {
+          console.warn('Không đọc được âm thanh', name, error);
+        }
       };
-      playNote();
-      this.droneInterval = setInterval(playNote, 6200);
+      request.onerror = () => console.warn('Thiếu âm thanh', name);
+      request.send();
+    }
+
+    setScene(room, bell) {
+      this.room = room;
+      this.bellTolled = bell;
+      const cold = bell || room === 'CHAPEL' || room === 'ROOM_IV';
+      const levels = {
+        abbey: cold ? 0.12 : 0.82,
+        choir: cold ? 0.78 : room === 'LIBRARY' ? 0.35 : 0,
+        fire: room === 'NAVE' && !bell ? 0.85 : 0
+      };
+      for (const [name, gain] of Object.entries(this.layers)) {
+        gain.gain.setTargetAtTime(room ? levels[name] : 0, this.ctx.currentTime, 0.45);
+      }
     }
 
     _tone(hz, duration, vol, type, dest, offset = 0) {
@@ -124,19 +117,12 @@
     }
 
     playFootstep(isStone = true) {
-      if (!this.ctx) return;
-      const t0 = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = isStone ? 'triangle' : 'sine';
-      const base = isStone ? 140 : 95;
-      osc.frequency.setValueAtTime(base + Math.random() * 28, t0);
-      osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.06);
-      g.gain.setValueAtTime(0.055, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
-      osc.connect(g).connect(this.sfxGain);
-      osc.start(t0);
-      osc.stop(t0 + 0.08);
+      if (!this.steps.length) return;
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.steps[this.stepCount++ % this.steps.length];
+      source.playbackRate.value = (isStone ? 1 : 0.8) + Math.random() * 0.08;
+      source.connect(this.sfxGain);
+      source.start();
     }
 
     playPaper() {
