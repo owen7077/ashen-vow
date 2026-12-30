@@ -1,0 +1,43 @@
+{
+  "name": "ashen-vow",
+  "version": "0.1.0",
+  "description": "THE ASHEN VOW — Lời Thề Tàn Tro (Dark Fantasy Psychological Mystery)",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/storyEngine.test.js && node tests/saveStore.test.js && node tests/abbeyCollision.test.js",
+    "build:exe": "electron-builder --win portable --x64",
+    "build:dir": "electron-builder --win --x64 --dir"
+  },
+  "author": "Ashen Vow Indie Team",
+  "license": "MIT",
+  "build": {
+    "appId": "com.ashenvow.game",
+    "productName": "The Ashen Vow",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "src/renderer/assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "The-Ashen-Vow-v0.1.0-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  }
+}

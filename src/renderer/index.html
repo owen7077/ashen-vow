@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE ASHEN VOW — Lời Thề Tàn Tro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= CINEMATIC MAIN MENU ================= -->
+  <section id="menuScreen" class="screen active">
+    <canvas id="menuBgCanvas"></canvas>
+    <div class="menu-vignette"></div>
+    <div class="menu-content">
+      <div id="menuCrestWrap" class="menu-crest-wrap">
+        <img id="menuCrestImg" class="menu-crest-img" src="assets/abbey_crest.png" alt="Huy hiệu Tu Viện Avelorn" />
+      </div>
+      <div class="menu-eyebrow">TU VIỆN AVELORN · ĐÊM HIẾN TẾ THỨ XIII</div>
+      <h1 class="menu-title">THE ASHEN VOW</h1>
+      <div class="menu-subtitle">LỜI THỀ TÀN TRO</div>
+      <p class="menu-quote">“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.”</p>
+
+      <nav class="menu-nav" aria-label="Menu chính">
+        <button id="btnContinue" class="menu-btn primary hidden">Tiếp tục hành trình</button>
+        <button id="btnNewGame" class="menu-btn primary">Bắt đầu Chương I</button>
+        <button id="btnOpenLoad" class="menu-btn">Tải bản lưu</button>
+        <button id="btnOpenSettings" class="menu-btn">Tùy chọn</button>
+        <button id="btnQuit" class="menu-btn subtle">Thoát</button>
+      </nav>
+      <div class="menu-footer">Phiên bản Vertical Slice · Chương I: Người Không Tên · 100% Offline</div>
+    </div>
+  </section>
+
+  <!-- ================= GAMEPLAY VIEWPORT ================= -->
+  <section id="gameScreen" class="screen">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Minimalist Top HUD -->
+    <header class="hud-top">
+      <div class="hud-location">
+        <div id="hudChapter" class="hud-chapter">CHƯƠNG I · NGƯỜI KHÔNG TÊN</div>
+        <div id="hudRoom" class="hud-room">Phòng Ngủ Cũ</div>
+      </div>
+      <div class="hud-right">
+        <div id="hudBell" class="hud-pill bell-pill" title="Số tiếng chuông đã ngân">
+          <span id="hudIconBell" class="hud-pill-icon" aria-hidden="true"></span>
+          <span id="hudBellText" class="hud-pill-label">Chuông: 0 / XIII</span>
+        </div>
+        <button id="btnHudJournal" class="hud-pill interactive" title="Mở Nhật ký điều tra (J)">
+          <span id="hudIconJournal" class="hud-pill-icon" aria-hidden="true"></span>
+          <span class="hud-pill-label">Nhật ký [J]</span>
+        </button>
+        <button id="btnHudZoom" class="hud-pill interactive" title="Thu phóng camera">
+          <span id="hudIconZoom" class="hud-pill-icon" aria-hidden="true"></span>
+          <span class="hud-pill-label">Thu phóng</span>
+        </button>
+        <button id="btnHudMenu" class="hud-pill interactive" title="Tạm dừng / Lưu game (ESC)">
+          <span id="hudIconMenu" class="hud-pill-icon" aria-hidden="true"></span>
+          <span class="hud-pill-label">Menu [ESC]</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle World Subtitle & Objective Whisper -->
+    <div id="worldSubtitle" class="world-subtitle hidden" aria-live="polite"></div>
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+    <footer class="hud-bottom">
+      <div id="hudObjective" class="hud-objective"></div>
+      <div class="hud-controls">WASD / Mũi tên: Di chuyển · E: Tương tác · J: Nhật ký · ESC: Lưu / Tùy chọn</div>
+    </footer>
+
+    <!-- Cinematic Event CG & Branching Dialogue Overlay -->
+    <div id="dialogueOverlay" class="dialogue-overlay hidden" role="dialog" aria-modal="true">
+      <!-- Ornate Gothic Event CG Showcase Card -->
+      <figure id="eventCgCard" class="event-cg-card hidden" title="Nhấn để phóng to tranh minh họa">
+        <div class="event-cg-frame">
+          <span class="cg-corner tl" aria-hidden="true"></span>
+          <span class="cg-corner tr" aria-hidden="true"></span>
+          <span class="cg-corner bl" aria-hidden="true"></span>
+          <span class="cg-corner br" aria-hidden="true"></span>
+          <div class="event-cg-viewport">
+            <img id="eventCgImg" class="event-cg-img" src="" alt="Minh họa sự kiện đặc biệt" />
+            <div class="event-cg-vignette"></div>
+            <span class="event-cg-zoom-badge">Phóng to ⤢</span>
+          </div>
+        </div>
+        <figcaption id="eventCgCaption" class="event-cg-caption"></figcaption>
+      </figure>
+
+      <!-- Gothic Double-Line Dialogue Box -->
+      <div class="dialogue-box">
+        <span class="dlg-corner tl" aria-hidden="true"></span>
+        <span class="dlg-corner tr" aria-hidden="true"></span>
+        <span class="dlg-corner bl" aria-hidden="true"></span>
+        <span class="dlg-corner br" aria-hidden="true"></span>
+
+        <div class="dialogue-portrait-wrap">
+          <div id="dialoguePortrait" class="dialogue-portrait"></div>
+        </div>
+        <div class="dialogue-body">
+          <div class="dialogue-header">
+            <span class="dialogue-nameplate">
+              <span id="dialogueSpeaker" class="dialogue-speaker">Eiren</span>
+            </span>
+            <span class="dialogue-sep" aria-hidden="true">❖</span>
+            <span id="dialogueRole" class="dialogue-role">Người Ghi Chép Tang Lễ</span>
+          </div>
+          <p id="dialogueText" class="dialogue-text"></p>
+          <div id="dialogueChoices" class="dialogue-choices hidden"></div>
+          <div id="dialogueContinue" class="dialogue-continue">Nhấn [E] hoặc [Space] để tiếp tục ▸</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SKEUOMORPHIC TWO-PAGE LEATHER JOURNAL MODAL ================= -->
+  <div id="journalModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="journalBookTitle">
+    <div class="leather-ledger-book">
+      <span class="brass-corner tl" aria-hidden="true"></span>
+      <span class="brass-corner tr" aria-hidden="true"></span>
+      <span class="brass-corner bl" aria-hidden="true"></span>
+      <span class="brass-corner br" aria-hidden="true"></span>
+
+      <div class="ledger-spread">
+        <!-- LEFT VELLUM PAGE: Title, Wax Seal, Bookmark Ribbon Tabs -->
+        <aside class="ledger-page ledger-page-left">
+          <div class="ledger-book-header">
+            <div class="ledger-eyebrow">TU VIỆN AVELORN · ĐÊM THỨ XIII</div>
+            <h2 id="journalBookTitle" class="ledger-book-title">Sổ Ghi Chép Tang Lễ — Eiren</h2>
+            <div class="ledger-book-sub">Bản ghi chép cá nhân của Người Không Tên</div>
+          </div>
+
+          <div class="ledger-wax-divider" aria-hidden="true">
+            <span class="wax-line"></span>
+            <span class="wax-seal" title="Ấn sáp Vareth: E · L">
+              <svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="17" cy="17" r="15" fill="#6e1d2a" stroke="#471019" stroke-width="1.5"/>
+                <circle cx="17" cy="17" r="11.5" fill="none" stroke="#c89a68" stroke-width="0.9" stroke-dasharray="2 1.5"/>
+                <path d="M17 8v18M11 17h12" stroke="#e6c8a0" stroke-width="1.1" stroke-opacity="0.75"/>
+                <circle cx="17" cy="17" r="2.2" fill="#e6c8a0"/>
+              </svg>
+            </span>
+            <span class="wax-line"></span>
+          </div>
+
+          <nav class="ledger-tabs" aria-label="Mục lục sổ ghi chép">
+            <button class="tab-btn active" data-tab="clues">
+              <span class="tab-icon" data-tab-icon="clues" aria-hidden="true"></span>
+              <span class="tab-label">Manh mối &amp; Ký ức</span>
+              <span id="tabCountClues" class="tab-badge"></span>
+            </button>
+            <button class="tab-btn" data-tab="items">
+              <span class="tab-icon" data-tab-icon="items" aria-hidden="true"></span>
+              <span class="tab-label">Di vật mang theo</span>
+              <span id="tabCountItems" class="tab-badge"></span>
+            </button>
+            <button class="tab-btn" data-tab="registry">
+              <span class="tab-icon" data-tab-icon="registry" aria-hidden="true"></span>
+              <span class="tab-label">Sổ Đăng Ký XII</span>
+              <span id="tabCountRegistry" class="tab-badge">XII</span>
+            </button>
+            <button class="tab-btn" data-tab="choices">
+              <span class="tab-icon" data-tab-icon="choices" aria-hidden="true"></span>
+              <span class="tab-label">Lựa chọn</span>
+              <span id="tabCountChoices" class="tab-badge"></span>
+            </button>
+            <button class="tab-btn" data-tab="sketches">
+              <span class="tab-icon" data-tab-icon="sketches" aria-hidden="true"></span>
+              <span class="tab-label">Ký họa sự kiện</span>
+              <span id="tabCountSketches" class="tab-badge"></span>
+            </button>
+          </nav>
+
+          <div class="ledger-left-footer">
+            <div id="journalMetaStatus" class="ledger-meta-status"></div>
+            <p class="ledger-epigraph">“Khi tiếng chuông thứ mười ba vang lên, đừng để ai gọi tên mình.”</p>
+          </div>
+        </aside>
+
+        <!-- CENTRAL VERTICAL BOOK SPINE CREASE -->
+        <div class="ledger-spine" aria-hidden="true"></div>
+
+        <!-- RIGHT VELLUM PAGE: Detailed Entries -->
+        <section class="ledger-page ledger-page-right">
+          <div class="ledger-right-header">
+            <div>
+              <div id="journalSectionEyebrow" class="ledger-section-eyebrow">TRANG GHI CHÉP I</div>
+              <h3 id="journalSectionTitle" class="ledger-section-title">Manh mối &amp; Ký ức</h3>
+            </div>
+            <button class="ledger-close-btn" data-close="journalModal" title="Đóng sổ nhật ký (J / ESC)">✕ Đóng sổ</button>
+          </div>
+          <div id="journalBody" class="ledger-scroll-area"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ROMAN WHEEL PUZZLE MODAL ================= -->
+  <div id="puzzleModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card puzzle-card">
+      <div class="modal-header">
+        <div class="puzzle-title-wrap">
+          <span id="puzzleHeaderIcon" class="puzzle-header-icon" aria-hidden="true"></span>
+          <h2 id="puzzleTitle">Khóa Ba Vòng Đồng</h2>
+        </div>
+        <button class="icon-btn" data-close="puzzleModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="puzzlePrompt" class="puzzle-prompt"></p>
+        <div id="puzzleWheels" class="puzzle-wheels"></div>
+        <p id="puzzleFeedback" class="puzzle-feedback"></p>
+        <div class="modal-actions">
+          <button id="btnPuzzleSubmit" class="action-btn primary">Khớp chốt đồng</button>
+          <button class="action-btn" data-close="puzzleModal">Lùi lại</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE / SAVE / LOAD MODAL ================= -->
+  <div id="saveModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="saveModalTitle">Lưu &amp; Tải Tiến Trình</h2>
+        <button class="icon-btn" data-close="saveModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="saveSlotList" class="save-list"></div>
+        <div id="pauseExtraActions" class="modal-actions spread hidden">
+          <button id="btnPauseSettings" class="action-btn">Tùy chọn</button>
+          <button id="btnReturnMenu" class="action-btn danger">Về Menu Chính</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Tùy Chọn Đồ Họa &amp; Âm Thanh</h2>
+        <button class="icon-btn" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body settings-grid">
+        <label class="setting-row">
+          <span>Tắt shader nặng (Chế độ 2D nhẹ)</span>
+          <input id="optLowGraphics" type="checkbox" />
+        </label>
+        <label class="setting-row">
+          <span>Giảm hiệu ứng nhấp nháy &amp; rung màn hình</span>
+          <input id="optReduceFlashing" type="checkbox" />
+        </label>
+        <label class="setting-row">
+          <span>Hiển thị phụ đề trong thế giới</span>
+          <input id="optSubtitles" type="checkbox" />
+        </label>
+        <label class="setting-row">
+          <span>Cỡ chữ phụ đề / hội thoại</span>
+          <select id="optSubtitleSize">
+            <option value="normal">Tiêu chuẩn</option>
+            <option value="large">Lớn (Dễ đọc)</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Âm lượng tổng</span>
+          <input id="optMasterVol" type="range" min="0" max="1" step="0.05" />
+        </label>
+        <label class="setting-row">
+          <span>Âm thanh nền (Gió &amp; Drone)</span>
+          <input id="optAmbientVol" type="range" min="0" max="1" step="0.05" />
+        </label>
+        <label class="setting-row">
+          <span>Hiệu ứng (Chuông &amp; Bước chân)</span>
+          <input id="optSfxVol" type="range" min="0" max="1" step="0.05" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CHAPTER I END EPILOGUE ================= -->
+  <div id="chapterEndModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide epilogue-card">
+      <div class="epilogue-eyebrow">KẾT THÚC CHƯƠNG I</div>
+      <h2 class="epilogue-title">NGƯỜI KHÔNG TÊN</h2>
+      <p class="epilogue-quote">“Một tiếng chuông đã ngân. Bức chân dung đã mất mặt. Và lời thề tàn tro bắt đầu đòi tên của những kẻ còn nhớ.”</p>
+      <div id="epilogueSummary" class="epilogue-summary"></div>
+      <div class="modal-actions">
+        <button id="btnEpilogueExplore" class="action-btn">Tiếp tục dạo quanh Tu Viện</button>
+        <button id="btnEpilogueMenu" class="action-btn primary">Trở về Menu Chính</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FULLSCREEN EVENT CG LIGHTBOX ================= -->
+  <div id="cgLightbox" class="cg-lightbox hidden" role="dialog" aria-modal="true" aria-label="Phóng to tranh sự kiện">
+    <div class="cg-lightbox-inner">
+      <div class="cg-lightbox-topbar">
+        <span class="cg-lightbox-tag">KÝ HỌA SỰ KIỆN · TU VIỆN AVELORN</span>
+        <button id="btnCloseLightbox" class="cg-lightbox-close" type="button">✕ Thu nhỏ [ESC]</button>
+      </div>
+      <div class="cg-lightbox-frame">
+        <span class="cg-corner tl" aria-hidden="true"></span>
+        <span class="cg-corner tr" aria-hidden="true"></span>
+        <span class="cg-corner bl" aria-hidden="true"></span>
+        <span class="cg-corner br" aria-hidden="true"></span>
+        <img id="cgLightboxImg" class="cg-lightbox-img" src="" alt="Tranh sự kiện toàn màn hình" />
+      </div>
+      <div id="cgLightboxCaption" class="cg-lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Offline Scripts -->
+  <script src="../shared/chapter1Data.js"></script>
+  <script src="../shared/storyEngine.js"></script>
+  <script src="portraits.js"></script>
+  <script src="icons.js"></script>
+  <script src="audio.js"></script>
+  <script src="mainMenu.js"></script>
+  <script src="abbeyMap.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
