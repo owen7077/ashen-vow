@@ -1,0 +1,36 @@
+name: Windows Portable
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'package*.json', 'tests/**', '.github/workflows/portable.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:exe
+      - name: Play the packaged intro and exercise saves
+        shell: pwsh
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/qa" --no-audit --no-fund playwright-core@1.55.1
+          $env:NODE_PATH = "$env:RUNNER_TEMP/qa/node_modules"
+          $game = Get-Item dist/*-Portable.exe
+          node tests/portable.cjs $game.FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: The-Ashen-Vow-Windows-x64
+          path: dist/*-Portable.exe
+          compression-level: 0
+          if-no-files-found: error
