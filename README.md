@@ -18,6 +18,12 @@ npm start
 
 Dùng `npm run build:exe` để đóng gói Windows x64. Tệp portable nằm trong `dist/`. Không cần mạng khi chơi.
 
+## Bản 0.2.0
+
+Chọn **Bắt đầu** để xem đoạn mở đầu 90 giây. **Bỏ qua** hoặc Esc sẽ đưa bạn đến Phòng Ngủ Cũ. **Tắt tiếng** chỉ áp dụng cho đoạn phim. **Tiếp tục hành trình** và **Tải bản lưu** mở thẳng tiến trình đã lưu. Bạn có thể chỉnh cỡ phụ đề và giảm chuyển động trong **Tùy chọn**.
+
+[Danh sách 10 cảnh, nguồn tranh, nhạc, lời thoại và cách kiểm thử](INTRO.md)
+
 <details>
 <summary>Điều khiển</summary>
 

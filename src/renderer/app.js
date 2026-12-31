@@ -1041,9 +1041,11 @@
   function bindEvents() {
     dom.btnNewGame.addEventListener('click', () => {
       window.AshenAudio.ensureStarted();
-      window.AshenAudio.playUiClick();
-      engine.reset();
-      enterGame();
+      dom.menuScreen.classList.remove('active');
+      window.playIntro(settings, () => {
+        engine.reset();
+        enterGame();
+      });
     });
 
     dom.btnContinue.addEventListener('click', async () => {

@@ -7,6 +7,7 @@
   <title>THE ASHEN VOW — Lời Thề Tàn Tro</title>
   <link rel="icon" href="assets/icon.ico" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="intro.css" />
 </head>
 <body>
   <!-- ================= CINEMATIC MAIN MENU ================= -->
@@ -30,6 +31,30 @@
         <button id="btnQuit" class="menu-btn subtle">Thoát</button>
       </nav>
       <div class="menu-footer">Chương I &nbsp; ✧ &nbsp; Người không tên</div>
+    </div>
+  </section>
+
+  <section id="introScreen" class="screen" aria-label="Lời mở đầu">
+    <div class="intro-frame">
+      <div id="introArt" aria-hidden="true">
+        <div id="introCamera">
+          <img id="introFar" alt="">
+          <img id="introNear" alt="">
+          <div id="introEffect"></div>
+        </div>
+        <div id="introSoil"></div>
+        <canvas id="introDust" width="960" height="540"></canvas>
+      </div>
+      <div id="introTitle">
+        <h2 class="menu-title"><span>The</span>Ashen Vow</h2>
+        <div class="menu-subtitle">Lời thề tàn tro</div>
+        <div>Chương I &nbsp; ✧ &nbsp; Người không tên</div>
+      </div>
+      <div id="introCaption" aria-live="polite"></div>
+    </div>
+    <div class="intro-actions">
+      <button id="introSound" type="button">Tắt tiếng</button>
+      <button id="introSkip" type="button">Bỏ qua</button>
     </div>
   </section>
 
@@ -311,6 +336,7 @@
   <script src="portraits.js"></script>
   <script src="icons.js"></script>
   <script src="audio.js"></script>
+  <script src="intro.js"></script>
   <script src="abbeyMap.js"></script>
   <script src="app.js"></script>
 </body>

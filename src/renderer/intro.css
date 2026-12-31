@@ -1,0 +1,135 @@
+#introScreen {
+  background: #030405;
+  color: #e9c889;
+}
+#introScreen.active { display: grid; place-items: center; }
+.intro-frame {
+  position: relative;
+  overflow: hidden;
+  width: min(100vw, 177.7778vh);
+  aspect-ratio: 16/9;
+}
+#introArt, #introArt > *, #introCamera > *, #introArt::after, #introTitle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#introArt { isolation: isolate; opacity: 0; }
+#introCamera, #introNear { will-change: transform; }
+#introCamera { overflow: hidden; }
+#introCamera > img { display: block; }
+#introArt #introSoil {
+  height: 142%;
+  top: -21%;
+  background: url('assets/intro/roots.webp') center / cover;
+  mask-image: linear-gradient(transparent, black 14% 86%, transparent);
+}
+#introArt::after {
+  content: "";
+  background: radial-gradient(ellipse at center, transparent 45%, #02040777 98%),
+    linear-gradient(transparent 67%, #04060ae0);
+}
+#introNear { mask-image: radial-gradient(ellipse, transparent 48%, #000 81%); }
+[data-shot="vareth"] #introNear {
+  filter: brightness(1.45) contrast(1.6);
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse at 53% 35%, transparent 32%, #000 73%);
+}
+[data-shot="cradle"] #introNear {
+  mask-image: linear-gradient(90deg, black 19%, transparent 23% 78%, black 83%);
+}
+[data-shot="descent"] #introNear, [data-shot="window"] #introNear {
+  mask-image: linear-gradient(108deg, black 17%, transparent 39%);
+}
+[data-shot="spring"] #introNear, [data-shot="ledger"] #introNear {
+  mask-image: linear-gradient(transparent 61%, black 71%);
+}
+[data-shot="ring"] #introNear {
+  mask-image: radial-gradient(ellipse 13% 34% at 10% 80%, black 73%, transparent);
+}
+[data-shot="ring"] #introEffect {
+  background: radial-gradient(circle at 11% 68%, #ffc16166, transparent 21%),
+    radial-gradient(circle at 48% 38%, #ffe4ac66, transparent 7%);
+}
+[data-shot="descent"] #introEffect {
+  background: radial-gradient(circle at 30% 18%, #ff8e2699, transparent 14%),
+    radial-gradient(circle at 45% 34%, #fd882647, transparent 19%);
+}
+[data-shot="nave"] #introEffect {
+  background: radial-gradient(ellipse at 50% 66%, #ffc77977, transparent 35%),
+    linear-gradient(90deg, #f788212b, transparent 30% 70%, #f788212b);
+}
+[data-shot="omen"] #introNear {
+  mask-image: linear-gradient(135deg, transparent 54%, black 66%);
+}
+[data-shot="ledger"] #introEffect {
+  background: url('assets/intro/roots.webp') center / cover;
+  filter: grayscale(1) brightness(.62) blur(2px);
+  mask-image: radial-gradient(ellipse 8% 14% at 76.5% 20%, black 66%, transparent);
+}
+[data-shot="silver"] #introNear {
+  mask-image: linear-gradient(110deg, #000 10%, transparent 32%);
+}
+[data-shot="bronze"] #introEffect {
+  mask: radial-gradient(ellipse 9% 16% at 50.5% 75%, black 70%, transparent),
+    radial-gradient(ellipse 3.6% 24% at 50.5% 65%, black 62%, transparent 86%);
+  background: radial-gradient(ellipse 24% 36% at 50.5% 82%, #643317, #30190b 82%, #170e07);
+}
+[data-shot="bronze"] #introNear {
+  z-index: 1;
+  transform-origin: 50.5% 46%;
+  mask: radial-gradient(ellipse 5.95% 10.9% at 50.5% 76.6%, black 96%, transparent),
+    radial-gradient(ellipse 2.05% 2.6% at 50.5% 64%, black 88%, transparent),
+    linear-gradient(black, black) 50.5% 58.25% / 2.9% 21% no-repeat;
+}
+#introTitle {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: radial-gradient(ellipse, #171312 0%, #030405 67%);
+  opacity: 0;
+}
+#introTitle .menu-title { color: #efcf94; margin: 2vh 0; }
+#introTitle > :last-child {
+  margin-top: 4vh;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  font-size: min(1.18vw, 2vh);
+  color: #e2d6c2;
+}
+#introCaption {
+  position: absolute;
+  bottom: 7%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+  text-wrap: balance;
+  font: clamp(20px, min(1.8vw, 3.2vh), 42px)/1.55 var(--font-serif);
+  text-shadow: 0 2px 3px black, 0 0 12px black, 0 0 25px black;
+  color: #fff7e9;
+}
+.large-subtitles #introCaption { font-size: clamp(24px, min(2.2vw, 3.9vh), 52px); }
+.intro-actions {
+  position: absolute;
+  right: 2vw;
+  top: 3vh;
+  display: flex;
+  gap: 10px;
+}
+.intro-actions button {
+  cursor: pointer;
+  border: 1px solid var(--border-gold-soft);
+  color: #eedfc8;
+  background: #0a0a0dc2;
+  font: 700 clamp(17px, 1.2vw, 26px) var(--display);
+  padding: .5em 1em;
+}
+.intro-actions button:hover, .intro-actions button:focus-visible {
+  background: #35151bec;
+  border-color: var(--accent-gold);
+  color: #ffdfa3;
+}
+#introSkip::after { content: '  ›'; color: var(--accent-gold); }
