@@ -37,18 +37,14 @@
   <section id="introScreen" class="screen" aria-label="Lời mở đầu">
     <div class="intro-frame">
       <div id="introArt" aria-hidden="true">
-        <div id="introCamera">
-          <img id="introFar" alt="">
-          <img id="introNear" alt="">
-          <div id="introEffect"></div>
-        </div>
+        <canvas id="introCamera" width="1182" height="657"></canvas>
         <div id="introSoil"></div>
-        <canvas id="introDust" width="960" height="540"></canvas>
       </div>
       <div id="introTitle">
         <h2 class="menu-title"><span>The</span>Ashen Vow</h2>
         <div class="menu-subtitle">Lời thề tàn tro</div>
-        <div>Chương I &nbsp; ✧ &nbsp; Người không tên</div>
+        <div class="intro-chapter">Chương I &nbsp; ✧ &nbsp; Người không tên</div>
+        <div class="intro-credit">Le Quoc Tuan</div>
       </div>
       <div id="introCaption" aria-live="polite"></div>
     </div>
@@ -336,6 +332,9 @@
   <script src="portraits.js"></script>
   <script src="icons.js"></script>
   <script src="audio.js"></script>
+  <script src="introFlight.js"></script>
+  <script src="introBook.js"></script>
+  <script src="introMotion.js"></script>
   <script src="intro.js"></script>
   <script src="abbeyMap.js"></script>
   <script src="app.js"></script>

@@ -6,6 +6,14 @@ Eiren tỉnh dậy ở Tu viện Avelorn với một chiếc nhẫn bạc và cu
 
 Bản demo **Chương I — Người không tên** chạy ngoại tuyến trên Electron. Người chơi có thể đi qua bảy khu vực, trò chuyện với bảy nhân vật và khám phá hai câu đố liên hoàn. Các chương sau chưa có trong bản này.
 
+## Tải bản chơi thử trên Windows 64 bit
+
+1. Đăng nhập GitHub và mở [Actions → Windows Portable](https://github.com/owen7077/ashen-vow/actions/workflows/portable.yml).
+2. Chọn lần chạy mới nhất có dấu tích xanh trên nhánh `main`. Bấm vào tên lần chạy để mở **Summary**.
+3. Kéo xuống **Artifacts**, tải **The-Ashen-Vow-Windows-x64** và giải nén ZIP. Mở tệp kết thúc bằng **-Portable.exe** trong thư mục đã giải nén.
+
+Nếu tệp đã hết hạn, chủ kho có thể chọn **Run workflow** trên nhánh `main` rồi đợi dấu tích xanh. **Code → Download ZIP** chỉ tải mã nguồn.
+
 ## Chạy từ mã nguồn
 
 Cài Node.js và npm, sau đó chạy trong thư mục dự án.
@@ -18,7 +26,9 @@ npm start
 
 Dùng `npm run build:exe` để đóng gói Windows x64. Tệp portable nằm trong `dist/`. Không cần mạng khi chơi.
 
-## Bản 0.2.0
+## Bản 0.2.1
+
+Cảnh mở đầu có thêm các lớp chuyển động riêng cho nhân vật và đạo cụ. Hai giọng Việt mới đọc lời dẫn và lời Eiren. Tên Le Quoc Tuan xuất hiện cùng tựa game ở cuối phim.
 
 Chọn **Bắt đầu** để xem đoạn mở đầu 90 giây. **Bỏ qua** hoặc Esc sẽ đưa bạn đến Phòng Ngủ Cũ. **Tắt tiếng** chỉ áp dụng cho đoạn phim. **Tiếp tục hành trình** và **Tải bản lưu** mở thẳng tiến trình đã lưu. Bạn có thể chỉnh cỡ phụ đề và giảm chuyển động trong **Tùy chọn**.
 
@@ -53,5 +63,5 @@ Chọn **Bắt đầu** để xem đoạn mở đầu 90 giây. **Bỏ qua** ho�
 
 - `src/shared/chapter1Data.js` chứa dữ liệu phòng, vật cản, nhân vật, câu đố và hội thoại.
 - `src/shared/storyEngine.js` xử lý tiến trình và trạng thái điều tra.
-- `src/renderer/` chứa giao diện, bản đồ và âm thanh. Tranh nền menu, các bộ chân dung, năm tranh sự kiện mới và mẫu âm thanh OGG được tạo bằng công cụ AI. Tranh mở đầu được giữ từ bản gốc.
+- `src/renderer/` chứa giao diện, bản đồ và âm thanh. Tranh nền menu, các bộ chân dung, năm tranh sự kiện mới và mẫu âm thanh OGG được tạo bằng công cụ AI. Các lớp tranh và giọng đọc của phim mở đầu được ghi trong [INTRO.md](INTRO.md).
 - Mã nguồn dùng giấy phép MIT. Các phông Cinzel, Cormorant Garamond và Literata có giấy phép SIL Open Font License trong [thư mục phông chữ](src/renderer/assets/fonts/).

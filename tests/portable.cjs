@@ -36,6 +36,12 @@ async function run() {
       await ashenApi.saveSlot('slot1', state.getSnapshot());
       window.original = await ashenApi.loadSlot('slot1');
       window.tracks = [];
+      window.paints = 0;
+      const draw = IntroMotion.draw;
+      IntroMotion.draw = (...args) => {
+        draw(...args);
+        window.paints++;
+      };
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (!this.loop && this.buffer?.duration > 80) {
@@ -72,6 +78,18 @@ async function run() {
       await back();
     }
     console.log('Early skip and both load paths passed');
+    await play();
+    await page.waitForFunction(() => tracks.length === 3 && paints > 1);
+    await page.evaluate(() => AshenAudio.ctx.suspend());
+    await delay(150);
+    const paused = await page.evaluate(() => paints);
+    await delay(1100);
+    assert.equal(await page.evaluate(() => paints), paused, 'Picture advanced without the soundtrack');
+    await page.evaluate(() => AshenAudio.ctx.resume());
+    await page.waitForFunction(n => paints > n, paused);
+    await page.keyboard.press('Escape');
+    await entered();
+    console.log('Audio suspension, resume and Escape passed');
     // Advance the intro clock only, retaining the actual audio buffers and UI.
     for (const time of [46, 88]) {
       await page.evaluate(() => {
@@ -84,13 +102,16 @@ async function run() {
       await page.waitForFunction(() => tracks.length === 3);
       await page.evaluate(t => window.fakeTime += t, time);
       if (time === 46) await page.waitForSelector('#introCaption:not(:empty)');
-      else await page.waitForFunction(() => Number(document.getElementById('introTitle').style.opacity) > .7);
+      else {
+        await page.waitForFunction(() => Number(document.getElementById('introTitle').style.opacity) > .7);
+        assert.equal(await page.innerText('#introTitle .intro-credit'), 'Le Quoc Tuan');
+      }
       await page.click('#introSkip');
       await page.evaluate(() => delete AshenAudio.ctx.currentTime);
       await entered();
       console.log('Skip at', time, 'passed');
     }
-    await page.evaluate(() => { tracks.length = 0; });
+    await page.evaluate(() => { tracks.length = 0; window.paints = 0; });
     await play();
     await page.waitForFunction(() => tracks.length === 3);
     await page.evaluate(() => {
@@ -98,6 +119,7 @@ async function run() {
       window.sample = { start, frames: 0, shots: [], lines: [] };
       const observer = new MutationObserver(() => {
         sample.elapsed = (performance.now() - start) / 1000;
+        sample.paints = paints;
         observer.disconnect();
       });
       observer.observe(document.getElementById('introScreen'), { attributes: true, attributeFilter: ['class'] });
@@ -117,11 +139,12 @@ async function run() {
     await page.click('#introSound');
     await page.waitForSelector('#gameScreen.active', {timeout: 105000});
     const result = await page.evaluate(() => sample);
-    console.log(result, 'mean RAF/s', result.frames / result.elapsed);
+    console.log(result, 'mean RAF/s', result.frames / result.elapsed, 'scene paints/s', result.paints / 87);
     assert(result.elapsed >= 88 && result.elapsed < 95);
     assert.deepEqual(result.shots, ['vareth', 'cradle', 'descent', 'spring', 'crypt', 'avelorn', 'ledger',
       'silver', 'awake', 'ring', 'window', 'omen', 'window', 'nave', 'bronze']);
     assert.equal(result.lines.length, 19);
+    assert(result.paints > result.shots.length);
     await entered();
     assert.deepEqual(errors, []);
     console.log('Natural ending and save integrity passed');
